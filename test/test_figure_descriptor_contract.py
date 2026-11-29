@@ -1,9 +1,9 @@
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
+
+import fresh_imports
 
 from obs.figure import FigureDescriptorError, validate_figure_descriptor, write_figure_descriptor
 
@@ -139,13 +139,4 @@ def test_a_malformed_data_shape_names_its_field_and_the_capability(data: dict[st
 
 
 def test_figure_descriptor_core_has_no_rendering_or_browser_dependencies() -> None:
-    result = subprocess.run(
-        [sys.executable, "-c",
-         "import sys; import obs.figure; "
-         "print(','.join(name for name in sys.modules if name.split('.')[0] in {'obs_html', 'playwright'}))"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-    assert result.stdout.strip() == ""
+    assert fresh_imports.loaded_by("obs.figure", {"obs_html", "playwright"}) == []

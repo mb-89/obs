@@ -30,12 +30,9 @@ obs's local terms live in `.public-check.local` at the repository root, untracke
 se's [README](../se/README.md) leads to the rules for its entries.
 Do not copy the shared process guidance into this repository. obs lands on `main` through pull
 requests, as se's [Landing on main](../se/README.md#landing-on-main) says. The check `check` that
-landing waits for is the job `check` of [test.yml](.github/workflows/test.yml): the same public
-check, at the newest se release `[modules.se]` admits, on every pull request and push, the
-README's one command run on a fresh runner (the job `readme`), and the complete suite. On a pull
-request it also runs se's issue rule, that the description names an open work issue, as se's
-[Integration branch](../se/.github/skills/work-model/SKILL.md#integration-branch) says, and checks
-its field report, a landing's in the work pull request it names.
+landing waits for is the job `check` of [test.yml](.github/workflows/test.yml): obs's complete
+suite and the README's one command run on a fresh runner (the job `readme`), on every pull request
+and push. obs's CI runs no se; se's own checks of a piece of work run in se.
 
 ## Invariants
 
@@ -46,9 +43,7 @@ its field report, a landing's in the work pull request it names.
   core's capability reference, owned by [One-call build](spec/design_input/cli.md#one-call-build),
   and the core's diagram renderers, owned by
   [Figure input direction](spec/design_input/input-model.md#figure-input-direction).
-  The copies of se's workflows and actions that obs calls under `.github/` are generated and
-  committed too: se writes them at its pin, as its README's [Workflows](../se/README.md#workflows)
-  says. The core's case-folding table is generated and committed, from a source committed in
+  The core's case-folding table is generated and committed, from a source committed in
   `data/data_input`, as [Comparisons](spec/capabilities/bases.md#comparisons) says.
   `generated.yaml` declares each committed generated file obs's own programs write, as se's guidance
   note `generated-files-are-marked` says.

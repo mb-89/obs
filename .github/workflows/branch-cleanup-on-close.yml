@@ -1,5 +1,5 @@
-# When a pull request closes, merged or not, this calls the copy of se's branch-cleanup.yml to delete
-# its head branch; se's README "Workflows" and the copy's header own which branches are kept.
+# When a pull request closes, merged or not, this calls branch-cleanup.yml to delete its head
+# branch; branch-cleanup.yml's header owns which branches are kept.
 # Delete this file to switch the cleanup off.
 name: branch-cleanup-on-close
 on:

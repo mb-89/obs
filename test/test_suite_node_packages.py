@@ -4,6 +4,7 @@ lockfile, and the browser tests' engine where Playwright's browsers folder holds
 itself installs nothing and refuses to run without its packages. npm and Playwright are faked: no
 test reaches the network."""
 import hashlib
+import json
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,6 +33,16 @@ def browsers(tmp_path, monkeypatch) -> Path:
     folder.mkdir()
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(folder))
     return folder
+
+
+@pytest.fixture
+def pins(tmp_path) -> Path:
+    """Playwright's browsers.json, pinning the headless shell at revision 1248."""
+    path = tmp_path / "browsers.json"
+    path.write_text(json.dumps({"browsers": [{"name": "chromium", "revision": "1250"},
+                                             {"name": suite.HEADLESS_SHELL_PIN, "revision": "1248"}]}),
+                    encoding="utf-8")
+    return path
 
 
 def _shell(browsers: Path, revision: int = 1248) -> Path:
@@ -134,27 +145,64 @@ def test_without_npm_the_install_names_the_lockfile_and_the_command(tmp_path, mo
     assert f"npm --prefix {package} ci" in str(raised.value)
 
 
-def test_a_missing_browser_is_installed_with_playwright(browsers) -> None:
+def test_a_missing_browser_is_installed_with_playwright(browsers, pins) -> None:
     playwright = FakePlaywright(browsers)
 
-    assert suite.install_browser(browsers, run=playwright) is True
+    assert suite.install_browser(browsers, pins, run=playwright) is True
 
     assert playwright.calls == [suite.BROWSER_INSTALL]
     assert suite.BROWSER_INSTALL[-2:] == ["install", "chromium-headless-shell"]
-    assert suite.headless_shell(browsers) is not None
+    assert suite.headless_shell(browsers, "1248") is not None
 
 
-def test_an_installed_browser_is_not_downloaded_again(browsers) -> None:
-    _shell(browsers, revision=1243)
+def test_an_installed_browser_is_not_downloaded_again(browsers, pins) -> None:
+    _shell(browsers, revision=1248)
     playwright = FakePlaywright(browsers)
 
-    assert suite.install_browser(browsers, run=playwright) is False
+    assert suite.install_browser(browsers, pins, run=playwright) is False
     assert playwright.calls == []
 
 
-def test_a_failed_browser_install_names_the_command_and_the_folder(browsers) -> None:
+def test_the_pinned_revision_is_chosen_over_another_on_disk(browsers, pins) -> None:
+    _shell(browsers, revision=1243)
+    pinned = _shell(browsers, revision=1248)
+    _shell(browsers, revision=1250)
+
+    assert suite.headless_shell(browsers, suite.pinned_revision(pins)) == str(pinned)
+    assert suite.install_browser(browsers, pins, run=FakePlaywright(browsers)) is False
+
+
+def test_another_revision_on_disk_does_not_stand_in_for_the_pinned_one(browsers, pins) -> None:
+    _shell(browsers, revision=1243)
+    playwright = FakePlaywright(browsers)
+
+    assert suite.install_browser(browsers, pins, run=playwright) is True
+
+    assert playwright.calls == [suite.BROWSER_INSTALL]
+    assert suite.headless_shell(browsers, "1248") is not None
+
+
+def test_the_pin_is_read_from_the_installed_playwright() -> None:
+    pins = suite.playwright_pins()
+
+    assert pins.name == "browsers.json"
+    assert suite.pinned_revision(pins).isdigit()
+
+
+def test_pins_without_the_shell_name_the_file(tmp_path) -> None:
+    pins = tmp_path / "browsers.json"
+    pins.write_text(json.dumps({"browsers": [{"name": "chromium", "revision": "1250"}]}), encoding="utf-8")
+
     with pytest.raises(suite.InstallError) as raised:
-        suite.install_browser(browsers, run=FakePlaywright(browsers, returncode=1))
+        suite.pinned_revision(pins)
+
+    assert str(pins) in str(raised.value)
+    assert suite.HEADLESS_SHELL_PIN in str(raised.value)
+
+
+def test_a_failed_browser_install_names_the_command_and_the_folder(browsers, pins) -> None:
+    with pytest.raises(suite.InstallError) as raised:
+        suite.install_browser(browsers, pins, run=FakePlaywright(browsers, returncode=1))
 
     assert " ".join(suite.BROWSER_INSTALL) in str(raised.value)
     assert str(browsers) in str(raised.value)

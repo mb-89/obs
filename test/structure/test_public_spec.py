@@ -18,7 +18,6 @@ allowed in lowercase). A term is its words as `WORD` finds them, joined by one s
 import functools
 import hashlib
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -97,11 +96,8 @@ def test_matching_ignores_case_and_wrapping_but_not_compounds(monkeypatch) -> No
 SKIPPED = re.compile(r"(^|/)vendor/|(^|/)uv\.lock$")
 
 
-def scanned_files() -> list[Path]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True, text=True,
-    ).stdout.split("\0")
-    return [ROOT / name for name in listed if name and not SKIPPED.search(name) and (ROOT / name).is_file()]
+def scanned_files(tracked: list[str]) -> list[Path]:
+    return [ROOT / name for name in tracked if not SKIPPED.search(name) and (ROOT / name).is_file()]
 
 
 def text_of(path: Path) -> str | None:
@@ -115,10 +111,10 @@ def text_of(path: Path) -> str | None:
         return None
 
 
-def test_repository_names_no_denied_term() -> None:
+def test_repository_names_no_denied_term(tracked_files) -> None:
     found = [
         f"{path.relative_to(ROOT).as_posix()}:{line}"
-        for path in scanned_files()
+        for path in scanned_files(tracked_files)
         if (text := text_of(path)) is not None
         for line in denied_lines(text)
     ]

@@ -1,7 +1,5 @@
 """No test can hang the suite: each test has its tier's timeout (test/bounds.py)."""
 import math
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -10,7 +8,6 @@ import pytest
 import bounds
 import tiers
 
-TEST = Path(__file__).parent
 
 
 def test_every_test_has_its_tier_timeout(request) -> None:
@@ -112,7 +109,8 @@ def test_a_test_far_slower_than_its_tiers_typical_time_is_named_and_the_rest_are
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="pytest-timeout has no signal on Windows; a timeout ends the whole run")
-def test_a_test_past_its_timeout_fails_naming_itself_and_its_timeout(tmp_path: Path) -> None:
+def test_a_test_past_its_timeout_fails_naming_itself_and_its_timeout(pytester: pytest.Pytester) -> None:
+    tmp_path = pytester.path
     (tmp_path / "conftest.py").write_text("""
 import pytest
 import bounds
@@ -137,14 +135,13 @@ def test_waits_forever():
 def test_next():
     pass
 """, encoding="utf-8")
-    environment = {**os.environ, "PYTHONPATH": os.pathsep.join([str(TEST), os.environ.get("PYTHONPATH", "")])}
-    result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(tmp_path)],
-                            cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=60)
+    result = pytester.runpytest_inprocess("-q", "-p", "no:cacheprovider", "-p", "no:xdist", str(tmp_path))
+    output = result.stdout.str()
 
-    assert result.returncode == 1, result.stdout
-    assert "1 failed, 1 passed" in result.stdout
-    assert "test/bounds.py: test_hangs.py::test_waits_forever ran past its timeout of 0.1 s (tier unit" in result.stdout
-    assert bounds.EXPLAINED_SOURCES[bounds.SOURCES["unit"]] in result.stdout, "it names where its tier's bound came from"
+    assert result.ret == 1, output
+    assert "1 failed, 1 passed" in output
+    assert "test/bounds.py: test_hangs.py::test_waits_forever ran past its timeout of 0.1 s (tier unit" in output
+    assert bounds.EXPLAINED_SOURCES[bounds.SOURCES["unit"]] in output, "it names where its tier's bound came from"
 
 
 def test_the_running_test_is_named_in_the_run_folder_while_it_runs(tmp_path: Path, request) -> None:

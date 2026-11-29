@@ -1,9 +1,9 @@
 import json
 import re
-import subprocess
-import sys
 
 import pytest
+
+import fresh_imports
 
 from obs.config import CoreConfigError, load_core_config
 from obs.document import DocumentError, build_document
@@ -21,12 +21,7 @@ from obs.input import (
 
 
 def test_core_input_contracts_validate_without_loading_adapter(tmp_path) -> None:
-    result = subprocess.run(
-        [sys.executable, "-c", "import obs.input; import sys; "
-         "raise SystemExit(any(name.startswith('obs_html') for name in sys.modules))"],
-        check=False,
-    )
-    assert result.returncode == 0
+    assert fresh_imports.loaded_by("obs.input", {"obs_html"}) == []
 
     config_path = tmp_path / "cfg.json"
     config_path.write_text(

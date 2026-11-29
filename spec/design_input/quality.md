@@ -88,12 +88,25 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   there.
 
   An entry point is called in-process through its `main(argv)`, with one test per entry point
-  that starts it as a real process. A test whose subject is a fresh interpreter (an import that
-  must not load a module, a pytest run with its own options or a timeout that kills its test)
-  starts that one process itself, as does a test of the repository's tracked files through Git.
+  that starts it as a real process, marked `pytest.mark.spawns("entry: <script>")`.
+
+  An import that must not load a module is imported afresh in the test's own process
+  (`test/fresh_imports.py`). A pytest run with its own options, or a timeout that stops its
+  test, runs in-process through pytester. The repository's tracked files are listed through Git
+  once per run (`tracked_files`).
 
   The run's shared doors, the spec built once per run (`test/spec_build.py`) and the diagram
-  door's browser session, start their processes once per run or worker, not per test.
+  door's browser session, start their processes once per run or worker, not per test: the
+  browser session from a session fixture (`diagram_session`) that every test of the diagram
+  group uses.
+
+  se's spawn guard holds this rule in a run that has se's scripts on its Python path:
+  `test/conftest.py` registers it, and it fails a test that starts a process outside a door's
+  contract or an entry point's test.
+
+  A `door` mark is the guard's `contract: <name>`, so one mark names the door for both. The guard
+  runs at its level `error`, with no baseline. obs keeps no copy of it, and CI, which runs no se,
+  runs the suite without it.
 
   No test waits for time to pass: a fake reaches a cap or a timeout at once, and a real
   process is waited on for what it says or for its end. The one exception is the test whose
@@ -157,8 +170,10 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   full-Chromium test outside it, and its `test/conftest.py` fails, with the remedy, where the shell
   is not installed.
 
-  The suite's setup (`test/suite.py`) names the shell and installs it with Playwright where
-  Playwright's browsers folder holds none; CI runs that setup and installs nothing itself.
+  The suite's setup (`test/suite.py`) names the shell at the revision the installed Playwright
+  pins in its `browsers.json`, never another revision found in Playwright's browsers folder, and
+  installs it with Playwright where the folder lacks that revision; CI runs that setup and installs
+  nothing itself.
 - A browser test opens what shared fixtures give it: a leased page, and an artifact built once (by
   a fixture through `built_once`, or by the adapter's `test/artifacts.py`); several read-only
   checks of one artifact share one page load. It neither builds an artifact nor starts
@@ -260,17 +275,12 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   warns instead of failing. `test/suite.py` names the runner's CPUs and says in each job's log,
   as a warning annotation, when its run is past the limit.
 
-  se's gate judges a local run past the limit by CI's suite time, which it reads from the
-  `check` job's `se suite time` notice. The suite runs in the shard jobs, each through se's
-  `suite-shard` action, which records the shard's time.
+  The suite runs in CI's shard jobs, each `test/suite.py --shard`, side by side; `check` passes
+  when every shard passed. CI runs obs's own suite and no se.
 
-  `check` reports the slowest shard's time as that notice through se's `suite-time` action
-  (se's Test budget, above): the complete suite's wall time on CI, whose shards run side by
-  side.
-
-  obs declares the shards `check` waits for as `[tests] shards` in `se.toml`, the number its
-  `suite-time` step names. The target and the limit are then each shard's, and se's gate judges a
-  run of the whole suite, such as a local one, against that many times each.
+  obs declares the shards as `[tests] shards` in `se.toml`, the number of the shard jobs in
+  `.github/workflows/test.yml`. The target and the limit are then each shard's, and se's gate
+  judges a run of the whole suite, such as a local one, against that many times each.
 
   `test/suite.py` judges its own run the same way: a whole run against that many times each,
   naming the scaled numbers as se's gate prints them, and a shard's run (`--shard`) against one
