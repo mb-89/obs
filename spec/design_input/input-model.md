@@ -1009,6 +1009,11 @@ Core and adapter, 6 Nov 2026:
   alone in its paragraph (`![...]` of another file is an attachment), a caption outside the
   figure and a typed figure number, each a Document diagnostic with its note line.
 
+  Each finding names its rule after its problem, `(<rule>).`, before its remedy, so an editor's
+  diagnostic carries it as its code ([[cli#Language server]]): `figure-caption`,
+  `figure-block-id`, `image-caption`, `caption-outside-figure` and `typed-figure-number`, in
+  that order (obs#922, 29 Nov 2026).
+
   It knows no numbers and reads no adapter's options: typed numbers are recognised after the labels of the
   core configuration (`input.figureReferences.labels`, whose default
   `src/obs/config.schema.json` owns), and the suggested link is the note's figure at the
@@ -1472,6 +1477,9 @@ The body is the checked content as it is.
 The core warns about a paragraph too long to read in one pass, on every build and `--check`, as
 a Document diagnostic with its note line (`<note>:<line>: long paragraph (...)`). Like the figure
 lint, it never changes the Document, and no adapter writes it into an artifact.
+
+Its rule, `long-paragraph`, follows the measurement: `long paragraph (...) (long-paragraph).`,
+then the remedy, as the figure lint names its rules (obs#922, 29 Nov 2026).
 
 - The estimate is the interim adapter's, unchanged: the paragraph's text and inline code pieces,
   joined by spaces and wrapped at `lineCharacters` with Python's `textwrap`, warn above

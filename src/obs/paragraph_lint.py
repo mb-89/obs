@@ -19,6 +19,8 @@ from obs.input import _CALLOUT_MARKER, _CALLOUT_NAMES
 
 
 OWNER = "see input-model#Long paragraphs"
+RULE = "long-paragraph"
+"""The lint's rule, which its finding names after the problem (input-model, Long paragraphs)."""
 _LINK = re.compile(r"(?P<embed>!)?\[\[(?P<target>[^\]|]+)(?:\|(?P<label>[^\]]+))?\]\]")
 _FILE = re.compile(r"\.[A-Za-z0-9]{1,10}$")
 
@@ -89,5 +91,5 @@ def paragraph_warnings(tokens: Sequence[Token], line: Callable[[int], int | None
         if lines > warning_lines:
             findings.append((line(token.map[0]) if token.map else None,
                              f"long paragraph ({lines} estimated lines at {line_characters} characters; "
-                             f"maximum {warning_lines}). Split it into shorter paragraphs; {OWNER}."))
+                             f"maximum {warning_lines}) ({RULE}). Split it into shorter paragraphs; {OWNER}."))
     return findings

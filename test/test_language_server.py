@@ -64,7 +64,7 @@ def test_an_opened_note_gets_each_warning_on_its_line_and_a_fix_clears_it(tmp_pa
     assert diagnostic["severity"] == lsp.WARNING and diagnostic["source"] == "obs"
     assert diagnostic["range"]["start"] == {"line": 5, "character": 0}  # chapter.md:6, from the parse.
     assert diagnostic["message"].startswith("long paragraph") and "see input-model#Long paragraphs" in diagnostic["message"]
-    assert "code" not in diagnostic  # Main's long-paragraph finding names no rule.
+    assert diagnostic["code"] == "long-paragraph"  # The rule the parse's finding names.
     assert fixed == {"uri": note.as_uri(), "version": 2, "diagnostics": []}
 
 

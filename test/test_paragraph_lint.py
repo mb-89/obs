@@ -40,7 +40,7 @@ def test_a_long_paragraph_warns_once_naming_its_note_and_line(tmp_path, capsys) 
     assert _warnings(manifest) == []
     (tmp_path / "chapter.md").write_text(PREFIX + "word " * 81, encoding="utf-8")
     assert _warnings(manifest) == [
-        "chapter.md:6: long paragraph (6 estimated lines at 80 characters; maximum 5). "
+        "chapter.md:6: long paragraph (6 estimated lines at 80 characters; maximum 5) (long-paragraph). "
         "Split it into shorter paragraphs; see input-model#Long paragraphs."]
     assert main(["--source", str(manifest), "--document", str(tmp_path.parent / "document.json")]) == 0
     printed = [line for line in capsys.readouterr().err.splitlines() if "long paragraph" in line]
@@ -75,7 +75,7 @@ def test_a_wikilink_counts_as_the_title_it_shows_not_its_target(tmp_path) -> Non
 def test_the_core_configuration_sets_the_limit_and_the_line_width(tmp_path) -> None:
     manifest = _vault(tmp_path, PREFIX + "word " * 20)
     assert _warnings(manifest, _configuration(tmp_path, {"warningLines": 1, "lineCharacters": 20})) == [
-        "chapter.md:6: long paragraph (5 estimated lines at 20 characters; maximum 1). "
+        "chapter.md:6: long paragraph (5 estimated lines at 20 characters; maximum 1) (long-paragraph). "
         "Split it into shorter paragraphs; see input-model#Long paragraphs."]
 
 

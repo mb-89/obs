@@ -7,6 +7,7 @@ Reader: whoever changes the figure lint.
 from pathlib import Path
 
 from obs.document import build_document
+from obs.lsp import RULE
 
 from test_vault import capability_reference
 
@@ -30,6 +31,11 @@ def warnings(tmp_path: Path, body: str) -> list[str]:
     return [diagnostic["message"] for diagnostic in document["diagnostics"]]
 
 
+def rules(found: list[str]) -> list[str]:
+    """The rule each finding names after its problem (input-model, Figure captions and references)."""
+    return [RULE.search(message)["rule"] for message in found]
+
+
 def test_a_captioned_figure_with_a_block_link_has_no_warnings(tmp_path) -> None:
     assert warnings(tmp_path, figure() + "See [[#^a]].\n") == []
 
@@ -38,6 +44,7 @@ def test_a_figure_without_caption_and_a_lone_image_warn_at_their_line(tmp_path) 
     found = warnings(tmp_path, figure(caption=None) + "![Drawing](img.svg)\n\n![Attachment](notes.pdf)\n")
 
     assert [message.split(": ", 1)[0] for message in found] == ["one.md:6", "one.md:13"]
+    assert rules(found) == ["figure-caption", "image-caption"]
     assert all(message.endswith(f"{OWNER}.") for message in found)
     assert "kind: image, source: img.svg" in found[1]
 
@@ -46,6 +53,7 @@ def test_a_figure_without_block_id_warns_at_its_line_and_suggests_a_block_id_lin
     found = warnings(tmp_path, figure() + figure(None) + "![Drawing](img.svg)\n")
 
     assert [message.split(": ", 1)[0] for message in found] == ["one.md:14", "one.md:21"]
+    assert rules(found) == ["figure-block-id", "image-caption"]
     assert "^name" in found[0]  # The remedy: a ^name line after the fence.
     assert "img.svg" in found[1]  # The lone image gets only its own warning.
     assert all(message.endswith(f"{OWNER}.") for message in found)
@@ -55,6 +63,7 @@ def test_a_caption_outside_the_figure_warns_once(tmp_path) -> None:
     found = warnings(tmp_path, "*The drawing.*\n\n" + figure() + "Figure 1: the drawing.\n\nProse after.\n")
 
     assert [message.split(": ", 1)[0] for message in found] == ["one.md:6", "one.md:16"]
+    assert rules(found) == ["caption-outside-figure"] * 2
     assert all(message.endswith(f"{OWNER}.") for message in found)
 
 
@@ -63,6 +72,7 @@ def test_a_typed_figure_number_suggests_the_block_link_of_the_figure_at_that_pos
                      "see `Figure 4`.\n\n" + figure("c", "Unlike Figure 9."))
 
     assert [message.split(": ", 1)[0] for message in found] == ["one.md:22", "one.md:29", "one.md:29", "one.md:31"]
+    assert rules(found) == ["figure-block-id"] + ["typed-figure-number"] * 3
     assert "^name" in found[0]  # The third figure has no block id.
     assert "[[#^b]]" in found[1]
     assert "line 22" in found[2]  # The third figure has no block id: the suggestion adds one.
