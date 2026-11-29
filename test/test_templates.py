@@ -87,6 +87,15 @@ def test_the_worked_example_document_names_its_template_and_holds_no_guidance(tm
     assert "guidance" not in repr(document["chapters"])
 
 
+@pytest.mark.parametrize("vault", ["template", "document"])
+def test_the_worked_example_builds_with_no_warning_of_obs_s_lints(tmp_path: Path, vault: str) -> None:
+    _worked_example(tmp_path)
+
+    document = build_document(tmp_path / vault / "manifest.md", capability_reference())
+
+    assert document["diagnostics"] == []
+
+
 def test_a_filled_note_that_still_holds_a_slot_fails_naming_the_note_and_its_section(tmp_path: Path) -> None:
     manifest = _vault(tmp_path, {"manifest.md": FILLED,
                                  "scope.md": "Lead.\n\n## Boundaries\n\nText.\n\n- {{slot}}\n"})

@@ -82,7 +82,7 @@ obs:
 obs:
   guidance:
     contents: What the product does and what it leaves to others.
-    form: Two lists, in scope and out of scope.
+    form: Two sentences, what is in scope and what is out of scope.
     gate: mandatory
 ---
 
@@ -101,7 +101,9 @@ obs:
 {{slot}}
 ```
 
-The filled document keeps the template's order and none of its guidance:
+The filled document keeps the template's order and none of its guidance. Its sections are prose,
+as a list in a template-controlled note is rendered from a query
+([[input-model#Query lists and tables]]), so it builds with no warning:
 
 ```text document/manifest.md
 ---
@@ -119,8 +121,8 @@ The pump controller keeps the tank level between its limits for the plant operat
 ```
 
 ```text document/scope.md
-- In scope: the level loop and its alarms.
-- Out of scope: the pump drives, which the drive supplier owns.
+The level loop and its alarms are in scope. The pump drives are out of scope; the drive supplier
+owns them.
 ```
 
 ```text document/risks.md
