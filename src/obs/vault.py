@@ -229,19 +229,21 @@ def manifest_note(source: Path, configuration_path: Path | None = None) -> Path:
 def build_document(
     manifest_path: Path, capability_ids: set[str] | None = None,
     configuration_path: Path | None = None,
-    execute_commands: bool = False,
+    execute_commands: bool = False, command_output: Callable[[str], str] | None = None,
 ) -> dict[str, object]:
     """Build semantic Document data from a manifest and its linked chapters.
 
     ``execute_commands`` is the build's authorization to run cmd fences from the vault root:
     producers first, then each rendering fence, whose captured output its node carries. Without
-    it a rendering cmd fence fails; see capabilities/command-fences.
+    it a rendering cmd fence fails, unless ``command_output`` stands in for each one's output
+    without running it, as the language server's parse does (cli.md, Language server); see
+    capabilities/command-fences.
     """
     manifest_path = manifest_path.resolve()
     vault_root = manifest_path.parent
     settings = _settings(vault_root, configuration_path)
     configuration = settings.effective
-    command_runner: Callable[[str], str] | None = None
+    command_runner: Callable[[str], str] | None = command_output
     if execute_commands:
         timeout = configuration.command_timeout_seconds
         try:
