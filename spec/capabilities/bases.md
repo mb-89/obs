@@ -12,6 +12,9 @@ capability:
 
 Define declarative Base views over canonical note records.
 
+A view of `type: list` lists the notes it selects; the core renders it as a Document `list` of links
+to them, so no adapter needs a list view of its own ([[input-model#Query lists and tables]]).
+
 ## Note records
 
 The Document's `records` carry one record of type `note` per vault note outside hidden folders,

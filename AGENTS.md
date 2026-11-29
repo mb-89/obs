@@ -32,7 +32,8 @@ Do not copy the shared process guidance into this repository. obs lands on `main
 requests, as se's [Landing on main](../se/README.md#landing-on-main) says. The check `check` that
 landing waits for is the job `check` of [test.yml](.github/workflows/test.yml): obs's complete
 suite on every pull request and push. obs's CI runs no se; se's own checks of a piece of work run
-in se.
+in se. `check` also waits for the job `readme`, which runs the README's one command
+on a fresh runner.
 
 ## Invariants
 

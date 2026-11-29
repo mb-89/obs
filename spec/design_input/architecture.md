@@ -90,6 +90,27 @@ Only a vendored library may be on that list, and only one that a vendor manifest
 at the repository's root, pins by version and hash. The tests check the file against that pin, so
 an entry covers neither another large file nor a changed library.
 
+## Release proof
+
+A release of the core proves before its tag that it breaks nothing it does not say it breaks, as
+SE decided for every component (SE's issue 1801). `.github/workflows/release-tag.yml` runs the
+proof, the job `proof`, and tags only once it passes; `src/obs/release_proof.py` owns the rules.
+
+- **The surface** is what a consumer of the core calls: each public name of a public module of
+  `src/obs` (no leading underscore; a module's `__all__` where it has one), a function's or class's
+  with its parameters, and each `obs-*` command `pyproject.toml` declares with the subcommands and
+  options of the module its entry names. It is read from the code without running it.
+- **Deprecated**: a name whose docstring, or a command or option whose help, starts with
+  "Deprecated" is marked so.
+- **The kind** is the one the release states: `se.toml`'s `[project] version` against the newest
+  release tag. A raised major is major; below 1.0.0 a raised minor is.
+- **Refused**: a removed entry or a changed signature (a parameter removed, renamed or moved, or a
+  new one without a default) where the kind is not major, and a removed entry the last release did
+  not mark deprecated, whatever the kind. A new entry or a new parameter with a default is no break.
+- **The consumers**: SE's suite runs against the candidate in SE's checkout at its newest release,
+  as SE's `se_modules.py candidate obs <commit>`; a red suite refuses a release that is not major.
+  A major one is tagged and its red consumer is named in the job's log, for SE's migration issue.
+
 ## Core attachment metadata
 
 The core already provides the neutral Document contract, vault and asset resolution,

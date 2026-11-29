@@ -1,71 +1,29 @@
 # obs
 
-Obsidian-compatible Markdown is the single point of truth, rendered to HTML and other formats.
-
-This repository holds the core, which resolves a vault into a JSON Document. Output adapters are
-components in repositories of their own, the first the HTML adapter `obs-html`, which a clone finds
-and installs with `obs-components` ([Components](spec/design_input/components.md)). The
-[Repository layout](spec/design_input/architecture.md#repository-layout) owns the structure.
-
-## Getting it running
-
-Install Git with the package manager:
-
-- Windows: `winget install --id Git.Git -e --source winget`
-- Debian and Ubuntu: `sudo apt-get install -y git`
-- Fedora: `sudo dnf install -y git`
-- macOS: `brew install git`
-
-Clone `https://github.com/<owner>/<repository>`, then run RUNME in the clone. It installs what
-[RUNME.conf](RUNME.conf) declares and the machine lacks, then hands every argument to
-`obs-document`, so this prints obs-document's help:
-
 ```sh
-./RUNME.sh --help
+git clone https://github.com/<owner>/<repository> obs && cd obs && ./RUNME.sh components install obs-html && ./RUNME.sh --source spec/manifest.md --adapter obs-html --destination out.html --execute-commands
 ```
 
-On Windows:
+That line gets obs, installs what the machine lacks and builds obs's own specification into
+`out.html`; it exits non-zero when anything is broken. The [full documentation](spec/manifest.md)
+starts at its [Overview](spec/overview.md); `<owner>/<repository>` is where you got obs from.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File RUNME.ps1 --help
-```
+## What it is
 
-The bundled specification embeds live command output through a `cmd` fence. Building it requires
-`--execute-commands`; without that authorization the build stops before running any command.
-Through RUNME, the HTML adapter is installed once as the component `obs-html`, and then one call
-builds the specification:
+obs makes Obsidian-compatible Markdown the single point of truth for a document: you write and
+link notes in Obsidian, and obs renders the vault to HTML and other formats. It is for people who
+keep a specification, a manual or a report as a vault and want a published, portable artifact from
+it without copying text into another tool. The core resolves the vault into one checked JSON
+Document, so every output format is a small adapter installed beside it, never a fork of the core.
 
-```sh
-./RUNME.sh components install obs-html
-./RUNME.sh --source spec/manifest.md --adapter obs-html --destination out.html --execute-commands
-```
+## Links
 
-[One-call build](spec/design_input/cli.md#one-call-build) owns what this call reads and writes, and
-[Components](spec/design_input/components.md) how a component is found, installed and named.
-
-## Develop
-
-Follow [AGENTS.md](AGENTS.md) and the [testing policy](spec/design_input/quality.md). For example:
-
-```powershell
-uv run pytest test/test_paragraph_lint.py
-uv run obs-document --help
-```
-
-The complete suite runs in parallel with one command, after its
-setup has installed the Node test packages the browser tests use (its docstring is its reference):
-
-```powershell
-uv run python test/suite.py --setup
-uv run python test/suite.py
-```
-
-## Design and reference
-
+- [Getting it running](spec/design_input/cli.md#getting-it-running): installing, RUNME and the
+  one-call build.
 - [CLI](spec/design_input/cli.md): live executable help.
 - [Input model](spec/design_input/input-model.md): authored source contracts.
 - [Components](spec/design_input/components.md): finding and installing adapters and styles.
-
-## License
-
-[MIT](LICENSE).
+- [Repository layout](spec/design_input/architecture.md#repository-layout): the core and its
+  adapters' repositories.
+- [Agent guide](AGENTS.md) and the [testing policy](spec/design_input/quality.md): developing obs.
+- [License](LICENSE): MIT.
