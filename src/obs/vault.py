@@ -54,11 +54,14 @@ from obs.note import (
 from obs import svg_links
 from obs.figure_lint import figure_warnings
 from obs.paragraph_lint import paragraph_warnings
+from obs.link_lint import (
+    EXTERNAL_URL, external_link_warnings, external_urls, hand_written_warnings, reference_remedy,
+)
 from obs.quantity import document_quantity
 from obs.producers import ProducerError, run_producers
 from obs.sources import SourceError, css_snippets
 from obs.selection import (
-    Record, UnsupportedFilter, base_selects, conditions_select, member_order, note_marks,
+    Record, UnsupportedFilter, base_selects, conditions_select, member_order, note_marks, note_value,
     paragraph_marks, view_record_types, view_selectors,
 )
 
@@ -132,6 +135,18 @@ class _Vault:
     syntax (capabilities/embeds)."""
     titles: dict[Path, str] = field(default_factory=dict)
     """The manifest's and each listed chapter's title, by note."""
+    _references: dict[str, str] | None = None
+
+    @property
+    def references(self) -> dict[str, str]:
+        """Each reference note's ``url``, without a trailing slash, to its path without ``.md``
+        (input-model, Reference notes and link text)."""
+        if self._references is None:
+            self._references = {
+                fields["url"].strip().rstrip("/"): self.relative(path).removesuffix(".md")
+                for path, (fields, _) in sorted(self.notes.items())
+                if isinstance(fields.get("url"), str) and fields["url"].strip()}
+        return self._references
 
     def note_of(self, record: Record) -> tuple[Path, Record] | None:
         """The path and note record a record comes from; None for a row without a note."""
@@ -291,6 +306,7 @@ def build_document(
         return _Context(
             path, vault, links, assets, link_ids, asset_ids, capability_ids or set(), capabilities,
             command_runner, frontmatter=frontmatter,
+            controlled=template or templates.is_filled(metadata) or templates.is_filled(frontmatter),
         )
 
     def parse_chapter(chapter: dict[str, object]) -> None:
@@ -667,6 +683,42 @@ def _base_selection(definition: object, source_path: Path, vault: _Vault, place:
         owner = vault.note_of(record)
         if owner is not None and selects(record, owner[1]):
             vault.reached.append(owner[0])
+    _external_columns(definition, source_path, vault, place)
+
+
+def _external_columns(definition: dict[str, object], source_path: Path, vault: _Vault, place: str) -> None:
+    """Warn for each view property that shows an external URL of a selected note without a ``url``
+    field (input-model, Reference notes and link text)."""
+    kinds = view_record_types(definition)
+    for index, (selects, view) in enumerate(zip(view_selectors(definition), definition["views"])):
+        if kinds[index] != "note":
+            continue
+        properties = [name for name in view["order"] if not name.startswith(("file.", "formula."))]
+        for record in vault.records:
+            if record["type"] != "note" or "url" in record["fields"] or not selects(record, record):
+                continue
+            for name in properties:
+                for text in _strings(note_value(record["fields"], str(record["path"]), name)):
+                    for url in external_urls(text):
+                        _warn(vault, f"{vault.relative(source_path)}: {place}, views[{index}].order: {name} shows "
+                              f"the external URL {url} of {record['path']} outside a reference note (external-link). "
+                              f"{reference_remedy(url, vault.references)}")
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [text for item in value for text in _strings(item)]
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in _strings(item)]
+    return []
+
+
+def _warn(vault: _Vault, message: str) -> None:
+    """Add a warning once: a note parsed twice, or a base its register embeds again, warns once."""
+    if message not in vault.warnings:
+        vault.warnings.append(message)
 
 
 def _validate_note(path: Path, vault: _Vault) -> None:
@@ -828,6 +880,9 @@ class _Context:
     the note's own (a card body), for messages that name a note line."""
     card: str = ""
     """The cards fence a card body belongs to (``cards fence 1``), which messages name for its lines."""
+    controlled: bool = False
+    """Whether the note is template-controlled: its document's manifest is a template manifest or
+    a filled document (input-model, Query lists and tables)."""
     places: dict[int, str] = field(default_factory=dict)
     """Where each ``[!bluf]`` callout of the note stands (``line 3``, ``cards fence 1``), by its node's
     identity, for the bottom-line messages (bottom_lines.problem)."""
@@ -872,6 +927,11 @@ def _note_nodes(source: str, context: _Context) -> list[dict[str, object]]:
     note = context.vault.relative(context.source_path)
     for line, message in figure_warnings(tokens, partial(_note_line, context), context.vault.figure_labels):
         context.vault.warnings.append(f"{note}{'' if line is None else f':{line}'}: {message}")
+    doors = [] if "url" in context.frontmatter else external_link_warnings(
+        tokens, partial(_note_line, context), context.vault.references)
+    lists = hand_written_warnings(tokens, partial(_note_line, context)) if context.controlled else []
+    for line, message in doors + lists:
+        _warn(context.vault, f"{note}{'' if line is None else f':{line}'}: {message}")
     linked = len(context.vault.links)
     blocks = _blocks(tokens, 0, len(tokens), context)
     labels = {(attrs["target"], attrs["heading"]): (
@@ -1470,9 +1530,6 @@ def _field_nodes(value: object, name: str, context: _Context) -> list[dict[str, 
     return [{"type": "field", "attrs": {"name": name}, "children": children}]
 
 
-_BARE_URL = re.compile(r"https?://[^\s<>]*[^\s<>.,;:!?'\")\]]", re.IGNORECASE)
-
-
 def _bare_urls(nodes: list[dict[str, object]], context: _Context) -> list[dict[str, object]]:
     """A field's plain text with each bare http(s) URL as link text, as Obsidian shows it."""
     result: list[dict[str, object]] = []
@@ -1484,7 +1541,7 @@ def _bare_urls(nodes: list[dict[str, object]], context: _Context) -> list[dict[s
             result.append(node)
             continue
         text, position = node["text"], 0
-        for match in _BARE_URL.finditer(text):
+        for match in EXTERNAL_URL.finditer(text):
             if match.start() > position:
                 result.append({**node, "text": text[position:match.start()]})
             link = _resource(context.links, context.link_ids, match[0], match[0])
