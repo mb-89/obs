@@ -1,7 +1,7 @@
 """obs's entry through se's generic RUNME pair: RUNME.conf declares what obs needs and its command
 line, and RUNME.sh hands every argument to obs-document in the caller's folder.
 
-The pair itself is se's (CI's gate compares it with se's at se.lock's commit); these tests hold
+The pair itself is se's generic one, copied once from se; these tests hold
 obs's declaration and what a call through it does. spec/design_input/cli.md, "Setup", owns the
 behaviour; RUNME.sh's header owns RUNME.conf's format.
 """

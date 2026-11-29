@@ -25,7 +25,3 @@ over_limit = "warn"
 # The shards CI runs the suite in: .github/workflows/test.yml, the `shard` job's matrix.
 # The target and the limit are each shard's; a whole-suite run is judged against twice each.
 shards = 2
-
-[modules.se]
-url = "../SE.git"
-version = "^5.0"
