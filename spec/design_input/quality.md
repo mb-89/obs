@@ -157,8 +157,10 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   full-Chromium test outside it, and its `test/conftest.py` fails, with the remedy, where the shell
   is not installed.
 
-  The suite's setup (`test/suite.py`) names the shell and installs it with Playwright where
-  Playwright's browsers folder holds none; CI runs that setup and installs nothing itself.
+  The suite's setup (`test/suite.py`) names the shell at the revision the installed Playwright
+  pins in its `browsers.json`, never another revision found in Playwright's browsers folder, and
+  installs it with Playwright where the folder lacks that revision; CI runs that setup and installs
+  nothing itself.
 - A browser test opens what shared fixtures give it: a leased page, and an artifact built once (by
   a fixture through `built_once`, or by the adapter's `test/artifacts.py`); several read-only
   checks of one artifact share one page load. It neither builds an artifact nor starts
