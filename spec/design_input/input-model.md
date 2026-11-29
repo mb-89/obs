@@ -789,8 +789,9 @@ are not exempt: a system of record and its items link to their internal record n
 - A click goes to the note. A note with a place in the table of contents navigates as usual. A
   note without one opens where the adapter shows a note without a place, and the page stays put.
 - A preview, where the adapter has one, shows the note's `description` and its external link.
-- A bare URL in authored prose, and a table `linkProperty` to an external URL, are lint
-  warnings.
+- A reference note is the door to the outside: an external URL belongs only in a note with a
+  `url` field. A bare URL in another note's prose, and a base column that shows another note's
+  external URL, are lint warnings (decided 29 Nov 2026, obs#916).
 - The references register is a query over notes with a `url`, not a maintained list.
 
 Link text: the text written in the link wins. An unlabelled link renders by the target's kind:
@@ -802,10 +803,18 @@ target's title, not the alias or file name written; a Markdown link always has i
 An unlabelled heading or block link shows the note's title and the heading
 ([[capabilities/wikilinks#Link text]]).
 
-The lint runs with the paragraph warnings on every build (stderr, never in the artifact): a
-Markdown link, autolink or bare `http(s)` URL in a note body (code excluded), and a base
-`linkProperty` whose path, or its last segment, holds an external URL (plain or as a Markdown
-link) in any included note.
+The lint runs with the paragraph warnings on every build and `--check`, as a Document diagnostic
+(stderr, never in the artifact), and never refuses the build: the person decided that a style
+rule warns and leaves a finding to fix now or in a cleanup (obs#916, 29 Nov 2026). It warns for:
+
+- a Markdown link, autolink or bare `http(s)` URL in the body of a note without a `url` field
+  (code excluded): `<note>:<line>: external link <url> outside a reference note (external-link).`
+  The remedy names the reference note whose `url` is that URL, to link instead, or else the note to
+  create, with that `url`;
+- a base view's `order` property whose value, in a selected note without a `url` field, holds an
+  external URL, plain or as a Markdown link: `<note>: base fence <n>, views[<i>].order: <property>
+  shows the external URL <url> of <row note> outside a reference note (external-link).` The remedy
+  is the same, for the row note's value.
 
 ### Remaining chapter content
 
@@ -1644,7 +1653,7 @@ the per-kind register is the `marks` [register](#registers).
 
   The
   initial adapter supports table views, ordered properties, and the filters defined by
-  the [[#Bases filter grammar]].
+  the [[#Bases filter grammar]]; the core renders list views itself ([[#Query lists and tables]]).
   Reader and static projections evaluate canonical typed values, not display text.
 
   Unsupported standard
@@ -1677,6 +1686,30 @@ the per-kind register is the `marks` [register](#registers).
 
 - Notes containing base fences remain ordinary manifest chapters: authored prose before and after a
   fence renders normally, and manifest position alone determines chapter hierarchy and navigation.
+
+#### Query lists and tables
+
+Decided 29 Nov 2026 (obs#916): a list or table of notes in a template-controlled note is derived by
+a query, not kept by hand, so it cannot go stale. A note is template-controlled when its document's
+manifest is a template manifest or a filled document ([[#Templates]]).
+
+- A hand-written Markdown list or pipe table in a template-controlled note's body is a lint
+  warning, `<note>:<line>: hand-written list in a template-controlled note (query-list).` (or
+  `hand-written table`, `query-table`), whose remedy names a base fence with a `list` or `table`
+  view. Like [[#Reference notes and link text]]'s lint it warns and never refuses.
+
+  Each outermost
+  list and each table in the note's own text warns once, inside a callout or a quote too; a card
+  body, which is no note's own text, and code are not measured.
+- A base view of `type: list`, Obsidian's list view, renders the notes it selects as a list: one
+  item per row, in row order, holding a link to the row's note, shown with its title.
+
+  After ` — ` follows the text of each `order` property after the first, joined by `, `. A list
+  view selects note records only; another `obs.records` on a list view is an input error naming
+  the view.
+- The core renders a base fence whose views are all list views as one Document `list` node per
+  view, so every adapter shows it without a list view of its own; a fence that mixes list and
+  table views is an input error naming the fence, whose remedy is a fence per kind of view.
 
 #### Base files and members
 
