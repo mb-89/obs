@@ -584,7 +584,7 @@ def test_the_suite_names_a_test_far_slower_than_its_tiers_typical_time(monkeypat
     [line] = [line for line in out.splitlines() if line.startswith("test/bounds.py: ")]
     part = suite.part_name(next(part for part in suite.PARTS if part != suite.ROOT)).replace("/", "-")
     assert line.startswith(f"test/bounds.py: {part} test.x::builds_the_spec took 29.2 s, over")
-    assert (f"::warning title=Test far slower than its tier::{line}" in out) == on_actions
+    assert "not a warning" in line and "Test far slower than its tier" not in out, "a slow test is recorded, never a warning"
 
 
 class _Tiered(_Grouped):
