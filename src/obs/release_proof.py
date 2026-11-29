@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     lines = refusals(base, surface(worktree_files(root)), kind)
     for line in lines:
         print(f"release-proof: refused: {line}")
-    print(f"release-proof: {'refused' if lines else 'passed'}, the surface against {args.base} for a {kind} release")
+    print(f"release-proof: {'refused' if lines else 'passed'}, the surface against {args.base} for a {kind or "none"} release")
     return 1 if lines else 0
 
 

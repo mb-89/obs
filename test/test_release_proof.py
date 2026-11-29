@@ -115,3 +115,11 @@ def test_the_core_s_own_surface_is_read_from_its_tree() -> None:
     assert "obs.document.build_document" in entries
     assert not any("._" in name for name in entries)
 
+
+def test_the_release_workflow_runs_the_proof_before_the_tag() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "release-tag.yml").read_text(encoding="utf-8")
+    jobs = workflow.split("\njobs:\n", 1)[1]
+
+    assert "  proof:" in jobs and "release_proof" in jobs and "se_modules.py candidate obs" in jobs
+    release = jobs.split("\n  release:\n", 1)[1]
+    assert "needs: proof" in release

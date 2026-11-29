@@ -10,5 +10,72 @@ permissions:
   contents: write
 
 jobs:
+  # The release proof before the tag (spec/design_input/architecture.md "Release proof"): the core's
+  # surface against the last release, then SE's suite with the candidate in SE's checkout. A push
+  # that states no new version has nothing to prove, and `release` tags nothing for it.
+  proof:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: The last release and the kind this one states
+        id: kind
+        run: |
+          base=$(git tag --list 'v*.*.*' --sort=-v:refname | head -n 1)
+          if [ -z "$base" ]; then
+            echo "release-proof: no earlier release to prove against"
+            echo "kind=none" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          kind=$(python3 src/obs/release_proof.py kind --base "$base")
+          echo "release-proof: a $kind release against $base"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+      - name: The surface against the last release
+        if: steps.kind.outputs.kind != 'none'
+        run: python3 src/obs/release_proof.py check --base "${{ steps.kind.outputs.base }}"
+      - name: Clone SE at its newest release
+        if: steps.kind.outputs.kind != 'none'
+        env:
+          SE: ${{ runner.temp }}/se
+          # SE beside obs on its host, as in test.yml, so no line names an owner.
+          SE_URL: ${{ github.server_url }}/${{ github.repository_owner }}/SE.git
+        run: |
+          git clone --quiet "$SE_URL" "$SE"
+          tag=$(git -C "$SE" tag --list 'v*.*.*' --sort=-v:refname | head -n 1)
+          git -C "$SE" checkout --quiet "$tag"
+          echo "release-proof: consumer SE at $tag"
+      - uses: actions/setup-go@v6
+        if: steps.kind.outputs.kind != 'none'
+        with:
+          go-version-file: ${{ runner.temp }}/se/components/go.mod
+      - uses: astral-sh/setup-uv@v7
+        if: steps.kind.outputs.kind != 'none'
+      # SE's own command for a candidate (SE's docs/modules.md "Candidates before the tag"): its
+      # suite with obs at this commit, obs placed back at SE's lock afterwards. A red suite refuses a
+      # release that is not major; a major one is tagged and the red consumer named.
+      - name: SE's suite with the candidate
+        if: steps.kind.outputs.kind != 'none'
+        working-directory: ${{ runner.temp }}/se
+        env:
+          KIND: ${{ steps.kind.outputs.kind }}
+        run: |
+          setup=$(python3 -c 'import shlex, tomllib; print(shlex.join(tomllib.load(open("se.toml", "rb")).get("tests", {}).get("setup", [])))')
+          if [ -n "$setup" ]; then eval "$setup"; fi
+          if uv run python scripts/se_modules.py candidate obs "$GITHUB_SHA"; then
+            exit 0
+          elif [ "$KIND" = major ]; then
+            echo "::warning::release-proof: SE's suite fails with obs at $GITHUB_SHA; the major release is tagged, and SE needs a migration issue"
+          else
+            echo "::error::release-proof: SE's suite fails with obs at $GITHUB_SHA, and a $KIND release may not break a consumer"
+            exit 1
+          fi
   release:
+    needs: proof
     uses: ./.github/workflows/release.yml
