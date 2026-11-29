@@ -1,7 +1,9 @@
+import importlib.util
 import itertools
 import json
 import os
 import shutil
+import subprocess
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +19,19 @@ import tiers
 
 
 network_guard.install()
+
+# pytester runs a planted suite in-process (quality.md, Testing boundaries).
+pytest_plugins = ["pytester"]
+
+
+def pytest_addoption(parser, pluginmanager):
+    """se's spawn guard judges every test of a run that has se's scripts on its Python path: it fails a
+    test that starts a process outside a door's contract or a script's one entry-point test
+    (quality.md, Testing boundaries)."""
+    if importlib.util.find_spec("spawn_guard") is not None:
+        import spawn_guard
+
+        spawn_guard.register(pluginmanager)
 
 
 _MACHINE_FOLDERS = itertools.count()
@@ -44,6 +59,7 @@ def pytest_collection_modifyitems(config, items):
     tiers.modify_items(config, items)
     bounds.mark(items)
     group_by_module(items)
+    door_contracts(items)
     suite.keep_shard(config, items, bounds)
     suite.heaviest_first(suite.ROOT, items, bounds)
 
@@ -54,6 +70,38 @@ def group_by_module(items) -> None:
     for item in items:
         if not item.get_closest_marker("xdist_group"):
             item.add_marker(pytest.mark.xdist_group(item.nodeid.split("::")[0]))
+
+
+def door_contracts(items) -> None:
+    """A door's contract test, marked ``pytest.mark.door("<name>")``, is the spawn guard's contract of
+    that door (``spawns("contract: <name>")``): the one mark names the door for both."""
+    for item in items:
+        for name in {name for mark in item.iter_markers("door") for name in mark.args}:
+            item.add_marker(pytest.mark.spawns(f"contract: {name}"))
+
+
+@pytest.fixture(scope="session")
+def diagram_session() -> None:
+    """The worker's diagram session (src/obs/diagram.py), started once for the run by one drawing:
+    a session fixture's setup is no test's, as the spawn guard counts it."""
+    from obs import diagram
+
+    diagram.render("mermaid", "graph LR\n  drawn --> once\n")
+
+
+@pytest.fixture(autouse=True)
+def draw_in_one_session(request) -> None:
+    """Every test of DIAGRAM_GROUP starts from the worker's one diagram session (diagram_session), so
+    no test of it starts the browser itself."""
+    if suite.xdist_group(request.node) == DIAGRAM_GROUP:
+        request.getfixturevalue("diagram_session")
+
+
+@pytest.fixture(scope="session")
+def tracked_files() -> list[str]:
+    """The files git tracks in obs's checkout, each relative to its root: read once for the run."""
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=suite.ROOT, capture_output=True, text=True, check=True)
+    return [path for path in listed.stdout.split("\0") if path]
 
 
 # The xdist group of every core test that draws a diagram (test/test_diagram_figures.py says why).

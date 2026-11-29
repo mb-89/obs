@@ -41,6 +41,7 @@ def _entries(kind: str) -> list[list[str]]:
     return [line.split()[1:] for line in lines if line.split()[:1] == [kind]]
 
 
+@pytest.mark.spawns("entry: RUNME.sh")
 def test_runme_help_is_obs_documents_help(capsys, monkeypatch) -> None:
     """The one test that starts RUNME as a real process: it hands every argument to obs-document,
     whose help it prints as obs-document's main does in-process."""

@@ -10,7 +10,6 @@ part's tests check the file against the pin.
 from __future__ import annotations
 
 import json
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
@@ -23,10 +22,9 @@ VENDOR_MANIFEST = "vendor.json"
 LARGE_ALLOWED: dict[str, str] = {}
 
 
-def tracked_sizes(repo: Path) -> dict[str, int]:
-    """The size of each file git tracks in `repo` that exists in its working tree."""
-    out = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"], check=True, capture_output=True).stdout
-    return {p: (repo / p).stat().st_size for p in out.decode().split("\0") if p and (repo / p).is_file()}
+def tracked_sizes(repo: Path, tracked: list[str]) -> dict[str, int]:
+    """The size of each of `repo`'s tracked files that exists in its working tree."""
+    return {p: (repo / p).stat().st_size for p in tracked if (repo / p).is_file()}
 
 
 def large_findings(sizes: dict[str, int], allowed: dict[str, str], limit: int = MAX_BYTES) -> list[str]:
@@ -59,8 +57,8 @@ def unpinned_findings(root: Path, allowed: dict[str, str]) -> list[str]:
     return found
 
 
-def test_obs_tracks_no_file_over_the_bound_outside_its_allow_list() -> None:
-    assert large_findings(tracked_sizes(ROOT), LARGE_ALLOWED) == []
+def test_obs_tracks_no_file_over_the_bound_outside_its_allow_list(tracked_files) -> None:
+    assert large_findings(tracked_sizes(ROOT, tracked_files), LARGE_ALLOWED) == []
     assert all(reason.strip() for reason in LARGE_ALLOWED.values())
 
 

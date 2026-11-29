@@ -693,27 +693,25 @@ def test_a_pytest_a_test_starts_is_not_sharded(monkeypatch, tmp_path) -> None:
     assert len(items) == len(_shard_items()) and config.deselected == []
 
 
-def test_the_suites_tests_pass_in_a_run_that_was_dealt_a_shard(tmp_path) -> None:
+def test_the_suites_tests_pass_in_a_run_that_was_dealt_a_shard(pytester, monkeypatch) -> None:
     """CI runs the suite with --shard, whose variable every test process inherits; the tests of the
     suite and its bounds do not see it (test/conftest.py, suite_environment). Rooted outside the
-    parts, the inner pytest itself is not sharded (keep_shard) and runs every test named."""
-    import os
-    import subprocess
-    import sys
+    parts, the inner pytest itself is not sharded (keep_shard) and runs every test named. It runs
+    in-process; the part door's contract, which starts real parts, is left to its own run."""
     from pathlib import Path
 
     import spec_build
 
-    environment = {**os.environ, suite.SHARD_VARIABLE: "1/2"}
-    environment.pop(spec_build.RUN_FOLDER, None)
-    environment.pop(suite.REPORTS_VARIABLE, None)
+    monkeypatch.setenv(suite.SHARD_VARIABLE, "1/2")
+    monkeypatch.delenv(spec_build.RUN_FOLDER, raising=False)
     tests = [str(Path(__file__).with_name(name)) for name in ("test_parallel_suite.py", "test_bounds.py")]
-    result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:xdist", "-p", "no:cacheprovider",
-                             f"--rootdir={tmp_path}", "-k", "not dealt_a_shard", *tests],
-                            cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=120)
+    result = pytester.runpytest_inprocess("-q", "-p", "no:xdist", "-p", "no:cacheprovider",
+                                          f"--rootdir={pytester.path}", "-k", "not dealt_a_shard and not real_part",
+                                          *tests)
+    output = result.stdout.str()
 
-    # Only this test is deselected (-k): no shard took the others away.
-    assert result.returncode == 0 and " passed, 1 deselected" in result.stdout, result.stdout[-3000:]
+    # Only this test and the door's contract are deselected (-k): no shard took the others away.
+    assert result.ret == 0 and " passed, 3 deselected" in output, output[-3000:]
 
 
 def test_each_committed_group_that_names_a_module_names_one_of_its_parts() -> None:
