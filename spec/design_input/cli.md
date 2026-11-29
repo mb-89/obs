@@ -117,6 +117,32 @@ what `RUNME.conf` declares and the machine lacks, then hand every argument to `u
 obs-document` in the caller's folder. Neither has an option of its own: `--help` prints
 obs-document's help.
 
+### Getting it running
+
+Install Git with the package manager:
+
+- Windows: `winget install --id Git.Git -e --source winget`
+- Debian and Ubuntu: `sudo apt-get install -y git`
+- Fedora: `sudo dnf install -y git`
+- macOS: `brew install git`
+
+Clone `https://github.com/<owner>/<repository>`, then run RUNME in the clone. It installs what
+`RUNME.conf` declares and the machine lacks, then hands every argument to
+`obs-document`, so this prints obs-document's help:
+
+```sh
+./RUNME.sh --help
+```
+
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File RUNME.ps1 --help
+```
+
+The README's one command runs these steps on one line, from the clone through RUNME to the
+specification built as [[cli#One-call build]] says; CI runs it on a fresh runner.
+
 ## Authoring skill
 
 One command writes an authoring skill: a folder in the Agent Skills format that teaches an agent
