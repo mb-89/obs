@@ -64,6 +64,9 @@ jobs:
         working-directory: ${{ runner.temp }}/se
         env:
           KIND: ${{ steps.kind.outputs.kind }}
+          # SE's suite installs components from GitHub; the token keeps it off the shared runner's
+          # unauthenticated rate limit (obs-components reads GH_TOKEN).
+          GH_TOKEN: ${{ github.token }}
         run: |
           setup=$(python3 -c 'import shlex, tomllib; print(shlex.join(tomllib.load(open("se.toml", "rb")).get("tests", {}).get("setup", [])))')
           if [ -n "$setup" ]; then eval "$setup"; fi

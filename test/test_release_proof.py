@@ -123,3 +123,12 @@ def test_the_release_workflow_runs_the_proof_before_the_tag() -> None:
     assert "  proof:" in jobs and "release_proof" in jobs and "se_modules.py candidate obs" in jobs
     release = jobs.split("\n  release:\n", 1)[1]
     assert "needs: proof" in release
+
+
+def test_the_consumer_suite_reads_github_with_the_workflow_token() -> None:
+    """SE's suite installs components from GitHub; unauthenticated, a shared runner's address meets
+    GitHub's rate limit and the proof fails for no change of obs (release-tag run 46272987058)."""
+    workflow = (ROOT / ".github" / "workflows" / "release-tag.yml").read_text(encoding="utf-8")
+    step = workflow.split("- name: SE's suite with the candidate", 1)[1].split("\n      - ", 1)[0]
+
+    assert "GH_TOKEN: ${{ github.token }}" in step
