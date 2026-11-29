@@ -46,7 +46,7 @@ today); the core's diagram renderers are built into its package by its build (ha
 adapter's browser tests run on Playwright's headless shell (HEADLESS_SHELL), which an adapter's
 repository sets up with this command in the core's checkout it tests against. `--setup`, its only argument then, installs the packages, and the shell with
 Playwright (BROWSER_INSTALL) where Playwright's browsers folder (PLAYWRIGHT_BROWSERS_PATH, else
-Playwright's default) holds none, so a machine that has one downloads nothing; it runs no part; se.toml's `[tests] setup` runs it before the suite, timed apart from the budget.
+Playwright's default) lacks the revision the installed Playwright pins (playwright_pins()), so a machine that has it downloads nothing; it runs no part; se.toml's `[tests] setup` runs it before the suite, timed apart from the budget.
 A package is installed with `npm ci` when its `node_modules` is missing or was installed from
 another lockfile: after each install the lockfile's SHA-256 is stored in `node_modules/` as
 `.obs-installed-lockfile`, so a warm checkout installs nothing. A failed install names the
@@ -120,10 +120,13 @@ INSTALLED_LOCKFILE = ".obs-installed-lockfile"
 
 # The adapters' browser tests' engine (obs quality.md, Testing boundaries): Playwright's
 # chromium-headless-shell. Playwright installs it in its browsers folder as
-# <revision folder>/<platform folder>/<executable>; the newest revision installed is used.
+# <revision folder>/<platform folder>/<executable>; the revision used is the one the installed
+# Playwright pins in its browsers.json (playwright_pins(), entry HEADLESS_SHELL_PIN), never another
+# revision found in the folder.
 HEADLESS_SHELL = ("chromium_headless_shell-*", "chrome-headless-shell-*",
                   "chrome-headless-shell.exe" if sys.platform == "win32" else "chrome-headless-shell")
-BROWSER_INSTALL = [sys.executable, "-m", "playwright", "install", "chromium-headless-shell"]
+HEADLESS_SHELL_PIN = "chromium-headless-shell"
+BROWSER_INSTALL = [sys.executable, "-m", "playwright", "install", HEADLESS_SHELL_PIN]
 
 
 class InstallError(Exception):
@@ -495,23 +498,47 @@ def playwright_browsers(environment=os.environ) -> Path:
     return Path(environment.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "ms-playwright"
 
 
-def headless_shell(browsers: Path) -> str | None:
-    """The HEADLESS_SHELL executable of the newest revision installed in ``browsers``, or None."""
-    revision, platform, executable = HEADLESS_SHELL
-    found = sorted((int(re.sub(r"\D", "", folder.name) or 0), path)
-                   for folder in browsers.glob(revision) for path in folder.glob(f"{platform}/{executable}"))
-    return str(found[-1][1]) if found else None
+def playwright_pins() -> Path:
+    """The installed Playwright's browsers.json, which pins each browser's revision; found without
+    importing Playwright."""
+    import importlib.util
+
+    spec = importlib.util.find_spec("playwright")
+    if spec is None or not spec.submodule_search_locations:
+        raise InstallError("test/suite.py: Playwright is not installed, so the browser tests' engine "
+                           "(HEADLESS_SHELL) has no pinned revision. Run `uv sync` and rerun the setup.")
+    return Path(next(iter(spec.submodule_search_locations))) / "driver" / "package" / "browsers.json"
 
 
-def install_browser(browsers: Path, run=subprocess.run) -> bool:
-    """Install HEADLESS_SHELL with Playwright where ``browsers`` holds none; whether it installed."""
-    if headless_shell(browsers) is not None:
+def pinned_revision(pins: Path) -> str:
+    """The HEADLESS_SHELL_PIN revision Playwright's ``pins`` (its browsers.json) names."""
+    try:
+        entries = json.loads(pins.read_text(encoding="utf-8"))["browsers"]
+        return next(str(entry["revision"]) for entry in entries if entry["name"] == HEADLESS_SHELL_PIN)
+    except (OSError, ValueError, KeyError, StopIteration) as error:
+        raise InstallError(f"test/suite.py: {pins} names no revision of {HEADLESS_SHELL_PIN} ({error!r}); "
+                           "reinstall Playwright with `uv sync --reinstall-package playwright`.") from error
+
+
+def headless_shell(browsers: Path, revision: str) -> str | None:
+    """The HEADLESS_SHELL executable of ``revision`` in ``browsers``, or None where that revision is
+    not installed; any other revision there is not used."""
+    folder, platform, executable = HEADLESS_SHELL
+    found = sorted((browsers / folder.replace("*", revision)).glob(f"{platform}/{executable}"))
+    return str(found[0]) if found else None
+
+
+def install_browser(browsers: Path, pins: Path | None = None, run=subprocess.run) -> bool:
+    """Install HEADLESS_SHELL with Playwright where ``browsers`` lacks the revision Playwright's
+    ``pins`` (by default playwright_pins()) name; whether it installed."""
+    revision = pinned_revision(pins or playwright_pins())
+    if headless_shell(browsers, revision) is not None:
         return False
     result = run(BROWSER_INSTALL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    if result.returncode != 0 or headless_shell(browsers) is None:
-        raise InstallError(f"test/suite.py: `{' '.join(BROWSER_INSTALL)}` did not install HEADLESS_SHELL in "
-                           f"{browsers} (exit code {result.returncode}). Run it by hand and rerun the setup.\n"
-                           f"{result.stdout}")
+    if result.returncode != 0 or headless_shell(browsers, revision) is None:
+        raise InstallError(f"test/suite.py: `{' '.join(BROWSER_INSTALL)}` did not install HEADLESS_SHELL "
+                           f"revision {revision} in {browsers} (exit code {result.returncode}). Run it by "
+                           f"hand and rerun the setup.\n{result.stdout}")
     return True
 
 
@@ -746,7 +773,8 @@ def setup(arguments: list[str], clock) -> int:
     else:
         print("test/suite.py: no part holds a Node test package.")
     state = "installed" if browser_installed else "is installed"
-    print(f"test/suite.py: the browser tests' engine (HEADLESS_SHELL) {state} in {browsers}.")
+    print(f"test/suite.py: the browser tests' engine (HEADLESS_SHELL), at the revision Playwright pins, "
+          f"{state} in {browsers}.")
     return 0
 
 
