@@ -1,6 +1,0 @@
-# se.lock: the commits scripts/se_modules.py resolved for the version ranges in se.toml.
-# Written by sync and update; commit it, never edit it.
-
-[modules.se]
-version = "5.132.0"
-ref = "9503ff86bcf2fc789b26850ba0e3ed25334cdb8e"
