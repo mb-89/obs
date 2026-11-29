@@ -765,19 +765,17 @@ def test_a_group_the_committed_weights_lack_is_dealt_by_tier_weights_with_a_warn
     assert len(items) + len(config.deselected) == len(_shard_items())
 
 
-def test_ci_times_its_shards_with_the_copies_of_se_actions_at_the_commit_se_lock_pins() -> None:
+def test_ci_runs_obs_own_suite_in_the_shards_se_toml_names_and_no_se() -> None:
     import re
     import tomllib
 
-    pinned = tomllib.loads((suite.ROOT / "se.lock").read_text(encoding="utf-8"))["modules"]["se"]["ref"]
+    shards = tomllib.loads((suite.ROOT / "se.toml").read_text(encoding="utf-8"))["tests"]["shards"]
     workflow = (suite.ROOT / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
-    used = re.findall(r"uses: (\S*/actions/[\w-]+)\S*", workflow)
+    steps = [line for line in workflow.splitlines() if not line.lstrip().startswith("#")]
 
-    assert used == ["./.github/actions/suite-shard", "./.github/actions/suite-time"]
-    for action in used:
-        copy = (suite.ROOT / action / "action.yml").read_text(encoding="utf-8")
-        assert copy.startswith(f"# se-workflows: {action[2:]}/action.yml at {pinned} from ")
-        assert re.findall(r"(?m)^ +ref: (\S+)$", copy) == [pinned]
+    assert re.search(r"(?m)^ +shard: \[(.*)\]$", workflow).group(1).split(", ") == [str(n) for n in range(1, shards + 1)]
+    assert f"uv run python test/suite.py --shard ${{{{ matrix.shard }}}}/{shards}" in workflow
+    assert [line for line in steps if re.search(r"\bse\b|SE\.git|\.se/|uses: \./", line)] == []
 
 
 # A part that starts a child holding its output, says so and waits; with "answers" it ends on an

@@ -273,17 +273,12 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   warns instead of failing. `test/suite.py` names the runner's CPUs and says in each job's log,
   as a warning annotation, when its run is past the limit.
 
-  se's gate judges a local run past the limit by CI's suite time, which it reads from the
-  `check` job's `se suite time` notice. The suite runs in the shard jobs, each through se's
-  `suite-shard` action, which records the shard's time.
+  The suite runs in CI's shard jobs, each `test/suite.py --shard`, side by side; `check` passes
+  when every shard passed. CI runs obs's own suite and no se.
 
-  `check` reports the slowest shard's time as that notice through se's `suite-time` action
-  (se's Test budget, above): the complete suite's wall time on CI, whose shards run side by
-  side.
-
-  obs declares the shards `check` waits for as `[tests] shards` in `se.toml`, the number its
-  `suite-time` step names. The target and the limit are then each shard's, and se's gate judges a
-  run of the whole suite, such as a local one, against that many times each.
+  obs declares the shards as `[tests] shards` in `se.toml`, the number of the shard jobs in
+  `.github/workflows/test.yml`. The target and the limit are then each shard's, and se's gate
+  judges a run of the whole suite, such as a local one, against that many times each.
 
   `test/suite.py` judges its own run the same way: a whole run against that many times each,
   naming the scaled numbers as se's gate prints them, and a shard's run (`--shard`) against one
