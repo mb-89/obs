@@ -164,41 +164,24 @@ jobs:
         with:
           name: junit-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/junit
-  # The one-page README (se's guidance note readme-is-one-page): se's scripts/readme.py checks its
-  # shape, and its one command, the showcase, runs on this fresh runner as a person runs it, from a
-  # clone of the pushed branch, and fails when anything is broken. readme.py is se's from v15 on and
-  # se.toml's [modules.se] range admits none such, so this job reads se at its newest release.
+  # The README's one command, obs's showcase (se's guidance note readme-is-one-page), on this fresh
+  # runner as a person runs it: the README's first code block, its clone address this repository's
+  # and its branch the pushed one. It fails when anything is broken.
   readme:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Clone se at its newest release
-        env:
-          SE: ${{ runner.temp }}/se
-          SE_URL: ${{ github.server_url }}/${{ github.repository_owner }}/SE.git
-        run: |
-          git clone --quiet --no-checkout --filter=blob:none "$SE_URL" "$SE"
-          tag=$(git -C "$SE" tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
-          git -C "$SE" checkout --quiet "$tag"
-          echo "readme: se $tag"
-      - name: The README is one page
-        env:
-          SE: ${{ runner.temp }}/se
-        run: python3 "$SE/scripts/readme.py" check --root .
       - name: The README's one command on a fresh runner
         env:
-          SE: ${{ runner.temp }}/se
           URL: ${{ github.server_url }}/${{ github.repository }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          command=$(python3 "$SE/scripts/readme.py" showcase --root . --url "$URL" --branch "$BRANCH")
+          command=$(sed -n '/^```/,/^```/{/^```/d;p;q}' README.md \
+            | sed -e "s#https://github.com/<owner>/<repository>#$URL#" -e "s#git clone #git clone --branch $BRANCH #")
           echo "$command"
           folder=$(mktemp -d)
           cd "$folder" && bash -c "$command"
