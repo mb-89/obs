@@ -116,6 +116,19 @@ def test_a_note_outside_every_vault_gets_no_diagnostics(tmp_path) -> None:
     assert _published(messages) == [{"uri": note.as_uri(), "version": 1, "diagnostics": []}]
 
 
+def test_a_bare_external_url_is_one_external_link_warning_with_its_remedy_until_it_is_fixed(tmp_path) -> None:
+    note = _vault(tmp_path)
+    linked = PREFIX + "See https://example.test/x here.\n"
+    _, messages = _session(_open(note, linked), _change(note, 2, SHORT))
+    opened, fixed = _published(messages)
+    [diagnostic] = opened["diagnostics"]
+    assert diagnostic["code"] == "external-link" and diagnostic["severity"] == lsp.WARNING
+    assert diagnostic["range"]["start"] == {"line": 5, "character": 0}  # chapter.md:6, from the parse.
+    assert diagnostic["message"].endswith("see input-model#Reference notes and link text.")
+    assert "Create a reference note with url: https://example.test/x" in diagnostic["message"]
+    assert fixed["diagnostics"] == []
+
+
 def test_a_finding_that_names_its_rule_carries_it_as_the_code() -> None:
     """The finding form the parse's named rules write, `<problem> (<rule>). <remedy>`
     (input-model, Reference notes and link text)."""
