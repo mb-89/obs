@@ -1,7 +1,11 @@
 """Reference notes as the door to the outside, and lists derived by queries (input-model, Reference
 notes and link text; Query lists and tables): both rules warn and never refuse the build."""
 from pathlib import Path
-from obs.document import build_document
+import re
+
+import pytest
+
+from obs.document import DocumentError, build_document
 from test_vault import capability_reference
 
 REFERENCES = "input-model#Reference notes and link text"
@@ -93,3 +97,34 @@ def test_a_hand_written_list_or_table_in_a_template_controlled_note_warns(tmp_pa
     assert [warning.split(": ")[0] for warning in lists] == ["chapter.md:3", "chapter.md:7"]
     assert [warning.split(": ")[0] for warning in tables] == ["chapter.md:9"]
     assert all(QUERIES in warning for warning in lists + tables)
+
+
+def test_a_list_view_renders_the_notes_it_selects_as_a_list(tmp_path: Path) -> None:
+    manifest = _vault(tmp_path, {
+        "manifest.md": FILLED,
+        "chapter.md": "# Chapter\n\n" + BASE.format(kind="list"),
+        "items/one.md": "---\ntitle: One\nkind: item\nsource: first\n---\n# One\n",
+        "items/two.md": "---\ntitle: Two\nkind: item\n---\n# Two\n"})
+
+    document = build_document(manifest, capability_reference())
+
+    assert _warnings(document, "query-list") == []
+    content = document["chapters"][0]["content"]
+    assert _nodes(content, "bases") == []
+    [listed] = _nodes(content, "list")
+    items = [[(node["type"], node["attrs"].get("label"), node.get("text")) for node in item["children"][0]["children"]]
+             for item in listed["children"]]
+    assert items == [[("wikilinks", "One", None), ("text", None, " — first")], [("wikilinks", "Two", None)]]
+    assert all(node["attrs"]["chapter"] for node in _nodes(content, "wikilinks"))
+
+
+@pytest.mark.parametrize(("views", "field"), [
+    ("  - type: list\n    order: [file.name]\n  - type: table\n    order: [file.name]\n", "base fence 1, views"),
+    ("  - type: list\n    order: [file.name]\n    obs: {records: tag}\n", "base fence 1, views[0].obs.records"),
+])
+def test_a_list_view_beside_a_table_view_or_over_other_records_is_an_input_error(
+        tmp_path: Path, views: str, field: str) -> None:
+    manifest = _vault(tmp_path, {"chapter.md": f"# Chapter\n\n```base\nviews:\n{views}```\n"})
+
+    with pytest.raises(DocumentError, match=rf"^chapter\.md: {re.escape(field)}: .*{re.escape(QUERIES)}"):
+        build_document(manifest, capability_reference())

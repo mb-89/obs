@@ -55,7 +55,7 @@ from obs import svg_links
 from obs.figure_lint import figure_warnings
 from obs.paragraph_lint import paragraph_warnings
 from obs.link_lint import (
-    EXTERNAL_URL, external_link_warnings, external_urls, hand_written_warnings, reference_remedy,
+    EXTERNAL_URL, QUERIES, external_link_warnings, external_urls, hand_written_warnings, reference_remedy,
 )
 from obs.quantity import document_quantity
 from obs.producers import ProducerError, run_producers
@@ -997,6 +997,10 @@ def _blocks(
             position = closing + 1
         elif token.type in {"fence", "code_block"}:
             node = _fence_node(token, context)
+            if isinstance(node, list):  # A base fence of list views (input-model#Query lists and tables).
+                result.extend(node)
+                position += 1
+                continue
             result.append(node)
             position += 1
             block = _BLOCK_ID.fullmatch(tokens[position + 1].content) if (
@@ -1169,7 +1173,7 @@ def _check_bottom_line(nodes: list[dict[str, object]], context: _Context) -> Non
         raise VaultError(str(input_error(context.vault.relative(context.source_path), *found)))
 
 
-def _fence_node(token: Token, context: _Context) -> dict[str, object]:
+def _fence_node(token: Token, context: _Context) -> dict[str, object] | list[dict[str, object]]:
     """The node of one fenced or indented code block; see capabilities/markdown."""
     source_path, vault, capability_ids = context.source_path, context.vault, context.capability_ids
     info = token.info.strip().split() if token.type == "fence" else []
@@ -1189,6 +1193,7 @@ def _fence_node(token: Token, context: _Context) -> dict[str, object]:
                 raise input_error(source_path, place, f"is not valid YAML: {error}",
                                   "Write YAML; see capabilities/bases") from error
             validate_base_definition(specification, source_path, place)
+            _validate_list_views(specification, vault.relative(source_path), place)
             _validate_members(specification, source_path, vault, place)
             _base_selection(specification, source_path, vault, place)
         elif language == "cards":
@@ -1239,6 +1244,9 @@ def _fence_node(token: Token, context: _Context) -> dict[str, object]:
         if FIGURE_KINDS[figure["attrs"]["kind"]].capability:
             context.capabilities.add(FIGURE_KINDS[figure["attrs"]["kind"]].capability)
         return figure
+    if language == "base" and _list_views(specification):
+        return [_list_view_node(rows, view, context)
+                for rows, view in zip(_view_rows(specification, vault.records), specification["views"])]
     if language == "base":
         try:
             spec = yaml.safe_load(token.content)
@@ -1261,6 +1269,47 @@ def _fence_node(token: Token, context: _Context) -> dict[str, object]:
 
 FIGURES = "capabilities/figures"
 """The note that owns the figure fence; see input-model, Figure input direction."""
+
+
+def _list_views(definition: dict[str, object]) -> bool:
+    return any(view.get("type") == "list" for view in definition["views"])
+
+
+def _validate_list_views(definition: dict[str, object], source: str, place: str) -> None:
+    """A base of list views has list views alone, and each lists notes (input-model#Query lists and tables)."""
+    if not _list_views(definition):
+        return
+    if any(view.get("type") != "list" for view in definition["views"]):
+        raise input_error(source, f"{place}, views", "mixes list views and table views",
+                          f"Write a base fence for each kind of view; see {QUERIES}")
+    for index, kind in enumerate(view_record_types(definition)):
+        if kind != "note":
+            own = definition["views"][index].get("obs")
+            field = f"views[{index}].obs.records" if isinstance(own, dict) and "records" in own else "obs.records"
+            raise input_error(source, f"{place}, {field}", f"is {kind}, but a list view lists notes",
+                              f"Remove obs.records, or show the {kind} records in a table view; see {QUERIES}")
+
+
+def _list_view_node(rows: list[str], view: dict[str, object], context: _Context) -> dict[str, object]:
+    """A list view's rows as a list: each item links its note, then the text of the further
+    order properties (input-model#Query lists and tables)."""
+    vault = context.vault
+    items = []
+    for identifier in rows:
+        path, record = vault.notes_by_id[identifier]
+        target = vault.relative(path).removesuffix(".md")
+        if "wikilinks" in context.capability_ids:
+            children = [_wikilink(target, "", _shown_title(path, vault), path, f"[[{target}]]", context)]
+        else:
+            children = [{"type": "text", "attrs": {}, "children": [], "text": _shown_title(path, vault)}]
+        values = [", ".join(_strings(value)) if isinstance(value, (list, dict)) else str(value)
+                  for name in view["order"][1:]
+                  if (value := note_value(record["fields"], str(record["path"]), name)) not in (None, "", [])]
+        if values:
+            children.append({"type": "text", "attrs": {}, "children": [], "text": " — " + ", ".join(values)})
+        items.append(adopt({"type": "list-item", "attrs": {}, "children": [
+            {"type": "paragraph", "attrs": {}, "children": children}]}))
+    return {"type": "list", "attrs": {"ordered": False, "tight": True}, "children": items}
 
 
 def _figure_fence(text: str, context: _Context, place: str) -> dict[str, object]:
