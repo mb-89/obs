@@ -5,6 +5,8 @@ and the Markdown dialect are the same for producers, inclusion and conversion.
 """
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
 import re
@@ -20,6 +22,23 @@ IGNORED = "ignored"
 _FENCE = re.compile(r"[ \t]*(?P<marker>`{3,}|~{3,})")
 _COMMENT = "%%"
 _LINE = re.compile(r"[^\n]*\n|[^\n]+\Z")
+
+
+_UNSAVED: dict[Path, str] = {}
+"""An editor's unsaved note texts by resolved path, which stand in for their files (``unsaved``)."""
+
+
+@contextmanager
+def unsaved(texts: Mapping[Path, str]) -> Iterator[None]:
+    """While it lasts, each note of ``texts`` reads as its unsaved text instead of its file: the
+    language server parses what the editor shows (cli.md, Language server)."""
+    previous = dict(_UNSAVED)
+    _UNSAVED.update({path.resolve(): text for path, text in texts.items()})
+    try:
+        yield
+    finally:
+        _UNSAVED.clear()
+        _UNSAVED.update(previous)
 
 
 class VaultError(ValueError):
@@ -169,10 +188,14 @@ def column_blocks(text: str) -> list[ColumnBlock]:
 
 def read_note(path: Path) -> Note:
     """Read a note once: frontmatter, then the body without its Obsidian comments."""
-    try:
-        source = path.read_text(encoding="utf-8-sig")
-    except OSError as error:
-        raise VaultError(f"Cannot read note {path}: {error}") from error
+    source = _UNSAVED.get(path.resolve()) if _UNSAVED else None
+    if source is not None:
+        source = source.removeprefix("\ufeff")
+    else:
+        try:
+            source = path.read_text(encoding="utf-8-sig")
+        except OSError as error:
+            raise VaultError(f"Cannot read note {path}: {error}") from error
     metadata, body = _split_frontmatter(source, path)
     body, numbers = _without_comments(body, path, source[:len(source) - len(body)].count("\n"))
     return Note(metadata, body, numbers)

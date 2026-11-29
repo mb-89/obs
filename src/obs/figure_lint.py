@@ -78,25 +78,25 @@ def figure_warnings(tokens: Sequence[Token], line: Callable[[int], int | None],
     def at(token: Token) -> int | None:
         return line(token.map[0]) if token.map else None
 
-    def warn(token: Token, message: str) -> None:
-        findings.append((at(token), f"{message}; {OWNER}."))
+    def warn(token: Token, rule: str, problem: str, remedy: str) -> None:
+        findings.append((at(token), f"{problem} ({rule}). {remedy}; {OWNER}."))
 
     fences = _fences(tokens)
     neighbours: list[tuple[int, int]] = []
     for position, block in fences:
         if not _caption(tokens[position].content):
-            warn(tokens[position], "figure without caption. Add a caption to the figure fence")
+            warn(tokens[position], "figure-caption", "figure without caption", "Add a caption to the figure fence")
         if block is None:
-            warn(tokens[position], "figure without block id. Add a line ^name after the fence so "
-                                   "references can link it")
+            warn(tokens[position], "figure-block-id", "figure without block id",
+                 "Add a line ^name after the fence so references can link it")
         neighbours.append((position - 1, position + (4 if block is not None else 1)))
     for index, token in enumerate(tokens):
         children = token.children or []
         if (token.type == "inline" and index and tokens[index - 1].type == "paragraph_open"
                 and len(children) == 1 and children[0].type == "image"
                 and (mimetypes.guess_type(children[0].attrGet("src") or "")[0] or "").startswith("image/")):
-            warn(token, "image without caption. Use a figure fence with kind: image, "
-                        f"source: {children[0].attrGet('src')} and a caption")
+            warn(token, "image-caption", "image without caption", "Use a figure fence with kind: image, "
+                 f"source: {children[0].attrGet('src')} and a caption")
             neighbours.append((index - 2, index + 2))
     outside: set[int] = set()
     for before, after in neighbours:
@@ -109,8 +109,8 @@ def figure_warnings(tokens: Sequence[Token], line: Callable[[int], int | None],
             children = tokens[candidate].children or []
             if candidate not in outside and (_italic_only(children) or caption_start.match(_prose(children))):
                 outside.add(candidate)
-                warn(tokens[candidate], "caption outside the figure. Move the text into the figure's "
-                                        "caption and delete the paragraph")
+                warn(tokens[candidate], "caption-outside-figure", "caption outside the figure",
+                     "Move the text into the figure's caption and delete the paragraph")
 
     def suggestion(number: str) -> str:
         ordinal = int(number.rsplit(".", 1)[-1])
@@ -124,7 +124,7 @@ def figure_warnings(tokens: Sequence[Token], line: Callable[[int], int | None],
 
     def check(token: Token, children: Sequence[Token]) -> None:
         for match in typed.finditer(_prose(children)):
-            warn(token, f"typed figure number '{match[0]}'. {suggestion(match['number'])}")
+            warn(token, "typed-figure-number", f"typed figure number '{match[0]}'", suggestion(match["number"]))
 
     for index, token in enumerate(tokens):
         if token.type == "inline" and index not in outside:

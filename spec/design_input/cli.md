@@ -250,3 +250,36 @@ Each `--source` resolves PATH inside its own vault. A call without `--source` ha
 vault-file option fails there. The build record names the file by its vault-relative path, and the
 source archive holds it even in a hidden folder, so a rebuild from the archive names the same file
 ([[architecture#Vault files an option names]]).
+
+## Language server
+
+`obs-lsp` serves the Language Server Protocol over stdio, so an editor shows obs's findings while
+the writer types, not only when a build prints them (obs#922, 29 Nov 2026: a style rule warns, and
+its finding is cleaned up later):
+
+```sh
+uv run obs-lsp
+```
+
+On a note's open and on each change, it parses the note's vault with obs's own parse, the open
+notes' unsaved texts standing in for their files, and publishes each warning that names an open
+note as a warning diagnostic on that note's line. obs's parse is the one place a rule lives: the
+server copies none, so a new lint reaches the editor with no change to the server.
+
+- **Vault**: it parses the nearest folder above the note that holds its manifest note, as
+  `--source` resolves a folder ([[#One-call build]]). A note outside every vault, or one the
+  document does not include, gets no diagnostics.
+- **Diagnostic**: its message is the finding without its note and line, so it ends with the remedy;
+  a finding whose problem names its rule, `(<rule>).`, carries that rule as the diagnostic's code.
+- **Refusal**: where the parse refuses the vault, its one input error is an error diagnostic on the
+  note it names, else on the changed note, and the warnings wait for a vault the parse accepts.
+- **Commands**: the server never runs a cmd fence or a producer; each rendering cmd fence's output
+  reads as empty.
+
+The server never writes a file. A changed note's diagnostics arrive within a second: the server
+answers each change with one parse and publishes its diagnostics before it reads the next message,
+and obs's own spec, the largest vault obs builds, parses in under a second. Its test proves that
+order, as [[quality#Testing boundaries]] says of a promise in time.
+
+The editor side, which command an editor starts for a Markdown note, is the host's: SE's multi-host
+build wires it for each host it supports.
