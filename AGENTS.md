@@ -43,9 +43,7 @@ in se.
   core's capability reference, owned by [One-call build](spec/design_input/cli.md#one-call-build),
   and the core's diagram renderers, owned by
   [Figure input direction](spec/design_input/input-model.md#figure-input-direction).
-  The copies of se's workflows and actions that obs calls under `.github/` are generated and
-  committed too: se writes them at its pin, as its README's [Workflows](../se/README.md#workflows)
-  says. The core's case-folding table is generated and committed, from a source committed in
+  The core's case-folding table is generated and committed, from a source committed in
   `data/data_input`, as [Comparisons](spec/capabilities/bases.md#comparisons) says.
   `generated.yaml` declares each committed generated file obs's own programs write, as se's guidance
   note `generated-files-are-marked` says.

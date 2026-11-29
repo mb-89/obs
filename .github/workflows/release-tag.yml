@@ -1,5 +1,4 @@
-# Copy this file and set branches to your integration branch: uses calls the copy of se's
-# release.yml that se writes into your repository at its pin (se's README "Release tags").
+# On every push to the integration branch, main, release.yml tags the releases se.toml carries.
 name: release-tag
 
 on:
