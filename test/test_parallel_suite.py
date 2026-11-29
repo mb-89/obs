@@ -786,7 +786,7 @@ def test_ci_times_its_shards_with_the_copies_of_se_actions_at_the_commit_se_lock
 # interrupt, its child first, with code 2.
 WAITING_PART = ("import os, signal, subprocess, sys, threading; "
                 "child = subprocess.Popen([sys.executable, '-c', 'import threading; threading.Event().wait()']); "
-                "answer = lambda *_: (child.kill(), child.wait(), print('interrupted', flush=True), os._exit(2)); "
+                "answer = lambda *_: (child.kill(), child.wait(), os.write(1, b'interrupted\\n'), os._exit(2)); "
                 "sys.argv[1:] == ['answers'] and signal.signal(signal.SIGINT, answer); "
                 "print('started', flush=True); threading.Event().wait()")
 
