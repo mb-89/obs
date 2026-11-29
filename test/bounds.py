@@ -14,7 +14,8 @@ The committed measurement caps the derived one at CAP_FACTOR times it: a test pa
 suite (``over_cap``), so a slowly regressing test cannot raise its own timeout. A test past its
 timeout fails; ``explain`` adds to its report its name, its timeout, its tier and this file.
 A test far slower than its tier's typical time (``outliers``, OUTLIER_FACTOR) loosens that bound
-for every other test of the tier; test/suite.py names each one in a warning as the run ends.
+for every other test of the tier; test/suite.py records each one in its summary as the run ends,
+never as a warning.
 
 While a test runs, ``running`` names it in the run's folder (the folder test/suite.py makes, in
 RUNNING), one file per test process, so test/suite.py, when its cap is reached, names the
@@ -46,8 +47,8 @@ RUNS = 10
 # A record-derived slowest test may not exceed this multiple of its tier's committed one; a test
 # past it fails the suite (over_cap), so a slowly regressing test cannot raise its own timeout.
 CAP_FACTOR = 3
-# A test slower than this multiple of its tier's typical time in a run (outliers) is named in a
-# warning, which does not fail the run: the sign of a test in the wrong tier.
+# A test slower than this multiple of its tier's typical time in a run (outliers) is recorded in the
+# run's summary, never a warning: the overhaul turns the slowest into work.
 OUTLIER_FACTOR = 3
 # Each tier's timeout is this multiple of its slowest test: room for a slower machine or a
 # busier run, while a hanging test still fails well before test/suite.py's cap.
@@ -103,16 +104,15 @@ def typical(seconds: list[float]) -> float:
 
 def outliers(run: dict[str, list], factor: float) -> list[str]:
     """For each test of a run slower than ``factor`` times its tier's typical time (typical) in that
-    run, a warning naming it, its time, its tier's typical time and the remedy, slowest first: the
-    sign of a test in the wrong tier, which loosens its tier's timeout for every other test of it."""
+    run, a record naming it, its time and its tier's typical time, slowest first: never a warning,
+    as a slow test is recorded for the overhaul (quality.md, Testing boundaries)."""
     times: dict[str, list[float]] = {}
     for tier, seconds in run.values():
         times.setdefault(tier, []).append(seconds)
     usual = {tier: typical(seconds) for tier, seconds in times.items()}
     return [f"test/bounds.py: {test} took {seconds} s, over {factor} times its {tier} tier's typical "
-            f"{round(usual[tier], 3)} s (OUTLIER_FACTOR, typical). Remedy: check its tier by the rule in "
-            "spec/design_input/quality.md, Testing boundaries, and mark the tier it belongs in, or make it "
-            "faster."
+            f"{round(usual[tier], 3)} s (OUTLIER_FACTOR, typical): recorded, not a warning; the overhaul "
+            "turns the slowest tests into work (spec/design_input/quality.md, Testing boundaries)."
             for test, (tier, seconds) in sorted(run.items(), key=lambda item: (-item[1][1], item[0]))
             if usual[tier] and seconds > factor * usual[tier]]
 

@@ -23,7 +23,7 @@ took longer than `[tests] target_seconds` or `limit_seconds`, a whole run `[test
 each as se's gate judges it (budget), it says so as it ends, naming the numbers it judged by and the
 SLOWEST_NAMED slowest tests of the parts' reports (slowest_tests), on GitHub Actions also as a
 warning annotation; it does not fail on that (quality.md, Testing boundaries). As it ends it also
-names, the same way and without failing, each test far slower than its tier's typical time
+records in its summary, never as a warning, each test far slower than its tier's typical time
 (outlying, test/bounds.py's outliers). Each test has its timeout (test/bounds.py); the whole run has a cap,
 CAP_SECONDS, at which a part still running is interrupted, so its pytest writes its JUnit report of
 the tests it finished, then stopped with every process it started once it ends or
@@ -824,15 +824,14 @@ def slowest_tests(reports: list[Path], count: int = SLOWEST_NAMED) -> list[str]:
 
 
 def outlying(reports: list[Path], environment) -> list[str]:
-    """test/bounds.py's warnings (outliers) of the tests of the parts' JUnit reports slower than
+    """test/bounds.py's records (outliers) of the tests of the parts' JUnit reports slower than
     OUTLIER_FACTOR times their tier's typical time, the tiers taken over every part: each on a line
-    of its own, and on GitHub Actions also as a warning annotation. The suite does not fail on them."""
+    of its own in the run's summary, never a warning or an annotation (quality.md, Testing
+    boundaries). The suite does not fail on them."""
     import bounds  # Only here: an adapter's conftest.py loads this module without test/ on its path.
 
     run = {f"{report.stem} {test}": timed for report in reports for test, timed in measured_run(report).items()}
-    lines = bounds.outliers(run, bounds.OUTLIER_FACTOR)
-    annotations = [f"::warning title=Test far slower than its tier::{line}" for line in lines]
-    return [*lines, *(annotations if environment.get("GITHUB_ACTIONS") == "true" else [])]
+    return bounds.outliers(run, bounds.OUTLIER_FACTOR)
 
 
 def host() -> str:

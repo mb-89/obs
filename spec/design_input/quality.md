@@ -342,9 +342,9 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   gives) is in the tier of what it does with it.
 
   A tier's timeout is a multiple of its slowest test (`test/bounds.py`), so one test far slower
-  than its tier's others loosens every one of them. The complete suite warns, naming each test
-  whose time is past a multiple of its tier's typical time (`test/bounds.py`, outliers), the
-  sign of a test in the wrong tier.
+  than its tier's others loosens every one of them. The complete suite records in its summary
+  each test whose time is past a multiple of its tier's typical time (`test/bounds.py`, outliers),
+  never as a warning: a slow test is recorded, and the overhaul turns the slowest into work.
 
   Each part's pytest markers in `pyproject.toml` name the tiers and point here;
   `test/tiers.py` assigns the core's tests theirs from dependency evidence, and an explicit
