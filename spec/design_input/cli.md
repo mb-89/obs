@@ -112,7 +112,7 @@ npm is there because the core's first build fetches its diagram renderers with i
 declared: a diagram or a PDF uses an installed Chrome, Edge or Chromium, and a build without one
 names the command that installs Playwright's.
 
-`RUNME.sh` and `RUNME.ps1` are se's generic pair, byte for byte se's at obs's se pin. They install
+`RUNME.sh` and `RUNME.ps1` are se's generic pair, copied once from se and obs's own since. They install
 what `RUNME.conf` declares and the machine lacks, then hand every argument to `uv run
 obs-document` in the caller's folder. Neither has an option of its own: `--help` prints
 obs-document's help.

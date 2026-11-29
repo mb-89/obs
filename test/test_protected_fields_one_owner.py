@@ -5,7 +5,6 @@ Reader: whoever adds a check on the fields a property editor may write. Read the
 (capabilities/property-editors#Document node).
 """
 import re
-import subprocess
 from pathlib import Path
 
 from obs.input import protected_fields
@@ -29,10 +28,9 @@ def _lists(text: str):
             yield text.count("\n", 0, match.start()) + 1, sorted(names)
 
 
-def test_the_protected_field_list_appears_only_in_the_core_schema() -> None:
-    paths = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+def test_the_protected_field_list_appears_only_in_the_core_schema(tracked_files) -> None:
     found = []
-    for path in paths.splitlines():
+    for path in tracked_files:
         if path in EXCEPTIONS or path == "uv.lock" or path.endswith("/uv.lock"):
             continue
         try:

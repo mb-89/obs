@@ -1,6 +1,5 @@
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -8,6 +7,7 @@ from jsonschema import Draft202012Validator, ValidationError
 import pytest
 from referencing import Registry, Resource
 
+import fresh_imports
 from installed_components import install_adapter
 from obs.adapter import AdapterError, load_adapter
 from obs.discriminator import discriminating_validator
@@ -485,16 +485,7 @@ def test_node_adapter_receives_the_document_and_writes_output(tmp_path) -> None:
 
 
 def test_document_core_import_has_no_renderer_or_browser_dependencies() -> None:
-    result = subprocess.run(
-        [sys.executable, "-c",
-         "import sys; import obs; "
-         "print(','.join(name for name in sys.modules if name.split('.')[0] in {'obs_html', 'playwright'}))"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-    assert result.stdout.strip() == ""
+    assert fresh_imports.loaded_by("obs", {"obs_html", "playwright"}) == []
 
 
 def test_document_accepts_one_node_for_each_input_capability(tmp_path) -> None:
