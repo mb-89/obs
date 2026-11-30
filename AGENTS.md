@@ -56,6 +56,14 @@ on a fresh runner.
 - Commits carry the project identity from `se.toml`; se sets it as its
   [Project settings](../se/README.md#project-settings) say. Do not set it by hand.
 
+## Releases
+
+obs keeps its own upgrade guide, [docs/upgrading.md](docs/upgrading.md), one section per breaking
+release in the shape of SE's guides. The landing that makes a breaking change, the kind
+[Release proof](spec/design_input/architecture.md#release-proof) calls major, adds its change with
+its steps and its check to the section of the next major, `## obs <major>`; SE's guide links obs's
+and holds none of its sections.
+
 ## Repository
 
 This repository holds the core (`src/obs`) and no adapter: every adapter, the HTML adapter
