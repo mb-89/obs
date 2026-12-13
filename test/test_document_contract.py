@@ -112,7 +112,7 @@ def capability_node_attrs(identifier: str) -> dict[str, object]:
         "quantities": {"metadata": {}, "quantity": {"unit": "", "dimension": {}}},
         "queries": {"query": {}},
         "references": {"metadata": {}},
-        "property-editors": {"source": "", "spec": {}, "writes": ["explanation"]},
+        "property-editors": {"source": "", "spec": {}, "writes": ["explanation"], "note": "chapter.md"},
         "registers": {
             "target": "register.base", "heading": "Open",
             "base": {"views": [{"type": "table", "name": "Open", "order": ["file.name"]}]},
@@ -273,7 +273,7 @@ _ONE_WRONG_NODE_PER_TYPE = [
     ("chapter-inclusion", _node("chapter-inclusion", {"id": "Not An Id"}), ".attrs.id"),
     ("callouts", _node("callouts", {"kind": "note"}), ".attrs.title"),
     ("cards-metrics", _node("cards-metrics", children=[_node("paragraph", {}, [])]), ".children[0].type"),
-    ("property-editors", _node("property-editors", {"source": "", "spec": {}, "writes": []}), ".attrs.writes"),
+    ("property-editors", _node("property-editors", {"source": "", "spec": {}, "writes": [], "note": "chapter.md"}), ".attrs.writes"),
     ("markdown-frontmatter", _node("markdown-frontmatter", {}), ".attrs.metadata"),
     ("references", _node("references", {}), ".attrs.metadata"),
     ("quantities", _node("quantities", {"metadata": {}, "quantity": {"unit": ""}}), ".attrs.quantity.dimension"),

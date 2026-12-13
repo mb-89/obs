@@ -223,6 +223,12 @@ def parse_property_editor(
     if specification["field"].lower() in protected_fields():
         raise input_error(source_path, f"{place}, field", "is a protected field, which a property editor never edits",
                           "Edit another field; see capabilities/property-editors")
+    options = specification.get("options")
+    if options is not None:
+        problem = _options_problem(specification, frontmatter)
+        if problem:
+            raise input_error(source_path, f"{place}, {problem[0]}", problem[1],
+                              f"{problem[2]}; see capabilities/property-editors")
     for branch, fields in (specification.get("projection") or {}).items():
         for name, value in fields.items():
             problem = _projection_problem(name, value, specification["field"], frontmatter)
@@ -230,6 +236,38 @@ def parse_property_editor(
                 raise input_error(source_path, f"{place}, projection.{branch}.{name}", problem[0],
                                   f"{problem[1]}; see capabilities/property-editors")
     return specification
+
+
+def _options_problem(
+    specification: dict[str, object], frontmatter: dict[str, object],
+) -> tuple[str, str, str] | None:
+    """What breaks a choice editor's rules (capabilities/property-editors#Options): the field path,
+    the problem and its remedy, or None."""
+    options, limit = specification["options"], editor_max_length(specification)
+    for index, option in enumerate(options):
+        if len(option) > limit:
+            return (f"options[{index}]", f"is {len(option)} characters, longer than the editor's maxLength {limit}",
+                    "Shorten the option or raise maxLength")
+    field = specification["field"]
+    if field in frontmatter and frontmatter[field] not in options:
+        return ("field", f"the note's {field} is {_shown(frontmatter[field])}, which is none of the options",
+                f"Set {field} to one of the options, or add its value to them")
+    return None
+
+
+def editor_max_length(specification: dict[str, object]) -> int:
+    """A validated property editor's maxLength, its schema's default where the fence has none."""
+    return specification.get("maxLength", _schema()["$defs"]["propertyEditor"]["properties"]["maxLength"]["default"])
+
+
+def edit_problem(specification: dict[str, object], value: str) -> str | None:
+    """Why a validated property editor refuses a committed text (input-model#Answers), or None."""
+    limit = editor_max_length(specification)
+    if len(value) > limit:
+        return f"is {len(value)} characters, longer than the editor's maxLength {limit}"
+    if "options" in specification and value not in specification["options"]:
+        return f"is {_shown(value)}, which is none of the editor's options"
+    return None
 
 
 def property_editor_writes(specification: dict[str, object]) -> list[str]:

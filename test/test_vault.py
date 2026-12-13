@@ -363,7 +363,7 @@ def test_core_emits_data_only_nodes_for_additional_input_capabilities(tmp_path) 
     assert [node["attrs"]["kind"] for node in emitted[-5:]] == ["mermaid", "plantuml", "equations", "pugh", "timeline"]
     assert emitted[-6]["attrs"] == {
         "source": "version: 1\nfield: source\nlabel: Source\n",
-        "spec": {"version": 1, "field": "source", "label": "Source"}, "writes": ["source"],
+        "spec": {"version": 1, "field": "source", "label": "Source"}, "writes": ["source"], "note": "chapter.md",
     }
     assert {
         "attachments", "cards-metrics", "columns", "count-query", "figures",

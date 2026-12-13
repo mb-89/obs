@@ -1259,6 +1259,7 @@ def _fence_node(token: Token, context: _Context) -> dict[str, object] | list[dic
     elif language == "property-editor":
         attrs["spec"] = _json_value(specification)
         attrs["writes"] = property_editor_writes(specification)
+        attrs["note"] = vault.relative(source_path)
     elif language == "cards":
         attrs["spec"] = _json_value(specification)
         context.capabilities.update(body_context.capabilities)

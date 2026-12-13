@@ -1870,6 +1870,19 @@ writes it and the core that reads it:
   reader vetoed; `lifts`, by letter, the ids of the engine's own vetoes the reader lifted (`given`
   or `gate<n>`); and `datum`, the letter of the option the reader made the datum.
 
+Provisional, 13 Dec 2026 (SE's UI direction, decision O3; not yet walked by the person): the
+file may also hold `edits`, the reader's committed field edits, each `note` (the vault-relative
+path of the note, as its property editor's node names it), `field` and `value` (the committed
+text). A file of edits alone, as a settings page sends, may leave out `verdicts`.
+
+An edit is checked against the note's property-editor contract
+([[capabilities/property-editors]]): the Document has a property editor of that note for that
+field, and the value is text no longer than its `maxLength` and, where it has `options`, one of
+them.
+
+The caller applies a checked edit to the vault, as the adapter's runtime commits one: the value
+and the projection it selects. obs never writes the vault from an answer.
+
 `obs-document --answers <file>` builds the Document with the answers in it, so the answered
 artifact is the decision record ([[cli#Answers]]). A verdict whose version is the chapter's is its
 `answer`: the chapter shows it read-only and asks nothing. A verdict at another version is
@@ -1878,8 +1891,15 @@ artifact is the decision record ([[cli#Answers]]). A verdict whose version is th
 An entry with no `verdict` answers nothing: it is the chapter's `comment`, at whichever version,
 and the chapter asks still and shows the comment.
 
+Each checked edit is `attrs.edit` of every property-editors node of its note and field, so the
+answered artifact shows the committed value.
+
 A verdict for a chapter that does not ask, a second verdict for one chapter, or a file the schema
 refuses is an input error naming the answers file and the field path (`verdicts[0].chapter`).
+
+So is an edit of a note with no property editor in the Document (`edits[0].note`), of a field
+none of its editors edits (`edits[0].field`), a value the editor refuses (`edits[0].value`), or
+a second edit of one note's field.
 
 ## Templates
 
@@ -2130,7 +2150,8 @@ authored artifact contract may be changed; imported evidence, identifiers and de
 results are not implicitly editable.
 
 A `property-editor` fence contains `version: 1`, `field`, and `label`, plus an optional
-positive `maxLength` (default and bound owned by its schema).
+positive `maxLength` (default and bound owned by its schema) and optional `options`, the texts a
+choice allows ([[capabilities/property-editors#Options]]).
 
 An optional static `projection` mapping declares `blank` and `nonblank` maps of top-level frontmatter
 fields to safe primitive values. Which fields it may write is owned by

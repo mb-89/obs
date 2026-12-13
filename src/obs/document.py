@@ -17,7 +17,7 @@ from obs.adapter import (ADAPTER_OPTIONS_OWNER, RECORDED, AdapterError, VaultFil
 from obs.comments import SCHEMA_PATH as COMMENTS_SCHEMA_PATH, apply_comments, import_comments
 from obs.sync import SCHEMA_PATH as SYNC_SCHEMA_PATH, apply_result, apply_sync
 from obs.discriminator import discriminating_validator
-from obs.input import InputError, input_error, schema_error
+from obs.input import InputError, edit_problem, input_error, schema_error
 from obs import block_fields, bottom_lines
 from obs.embeds import assign_sections
 from obs.node_ids import assign_ids
@@ -82,15 +82,17 @@ def build_document(
         apply_comments(document, manifest_path)
         apply_sync(document, manifest_path)
         if answers is not None:
-            apply_answers(document, read_answers(answers), answers)
+            verdicts, edits = read_answers(answers)
+            apply_answers(document, verdicts, answers)
+            apply_edits(document, edits, answers)
         validate_document(document, reference)
     except (SourceError, VaultError) as error:
         raise DocumentError(str(error)) from error
     return document
 
 
-def read_answers(path: Path) -> list[dict[str, object]]:
-    """The verdicts of an answers file the schema accepts (input-model#Answers)."""
+def read_answers(path: Path) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    """The verdicts and the edits of an answers file the schema accepts (input-model#Answers)."""
     try:
         answers = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
@@ -99,7 +101,7 @@ def read_answers(path: Path) -> list[dict[str, object]]:
     error = schema_error(list(_answers_validator().iter_errors(answers)), path, ANSWERS_OWNER)
     if error:
         raise error
-    return answers["verdicts"]
+    return answers.get("verdicts", []), answers.get("edits", [])
 
 
 @cache
@@ -126,6 +128,42 @@ def apply_answers(document: dict[str, object], verdicts: list[dict[str, object]]
             request["comment"] = verdict
         else:
             request["answer" if verdict["version"] == request["version"] else "outdated"] = verdict
+
+
+def apply_edits(document: dict[str, object], edits: list[dict[str, object]], path: Path) -> None:
+    """Check each committed field edit against its note's property editors and put it on their
+    nodes; the caller applies it to the vault (input-model#Answers)."""
+    editors: dict[str, dict[str, list[dict[str, object]]]] = {}
+    for chapter in _all_chapters(document["chapters"]):
+        for node in _all_nodes(chapter["content"]):
+            if node["type"] == "property-editors":
+                attrs = node["attrs"]
+                editors.setdefault(attrs["note"], {}).setdefault(attrs["spec"]["field"], []).append(node)
+    edited: dict[tuple[str, str], int] = {}
+    for index, edit in enumerate(edits):
+        note, field = edit["note"], edit["field"]
+        if note not in editors:
+            raise input_error(path, f"edits[{index}].note", f"names {note!r}, which has no property editor in this Document",
+                              f"Edit a note with a property-editor fence; see {ANSWERS_OWNER}")
+        if field not in editors[note]:
+            raise input_error(path, f"edits[{index}].field", f"names {field!r}, which no property editor of {note!r} edits",
+                              f"Edit one of {sorted(editors[note])}; see {ANSWERS_OWNER}")
+        if (note, field) in edited:
+            raise input_error(path, f"edits[{index}].field", f"edits {field!r} of {note!r} a second time, "
+                              f"after edits[{edited[note, field]}]", f"Keep one edit per field; see {ANSWERS_OWNER}")
+        edited[note, field] = index
+        for node in editors[note][field]:
+            problem = edit_problem(node["attrs"]["spec"], edit["value"])
+            if problem:
+                raise input_error(path, f"edits[{index}].value", problem,
+                                  f"Commit a value the property editor allows; see {ANSWERS_OWNER}")
+            node["attrs"]["edit"] = edit
+
+
+def _all_nodes(nodes: list[dict[str, object]]):
+    for node in nodes:
+        yield node
+        yield from _all_nodes(node.get("children", []))
 
 
 def _all_chapters(chapters: list[dict[str, object]]):

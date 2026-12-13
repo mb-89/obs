@@ -182,9 +182,10 @@ characters, a body under 500 lines, reference files one level deep and links onl
 
 ## Answers
 
-`--answers <file>` builds the Document with a reader's answers in it, the answers file a served
-artifact's reader sent (`--serve --wait` prints it, and the adapter's server writes it beside the
-artifact). [[input-model#Answers]] owns its fields and what each answer does to its chapter:
+`--answers <file>` builds the Document with a reader's answers in it, verdicts and checked field
+edits, the answers file a served artifact's reader sent (`--serve --wait` prints it, and the
+adapter's server writes it beside the artifact). [[input-model#Answers]] owns its fields and
+what each answer does to its chapter:
 
 ```sh
 uv run obs-document --source deck/manifest.md --adapter obs-html --destination deck.html --serve --wait

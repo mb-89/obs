@@ -284,13 +284,15 @@
           }}
         },
         {
-          "description": "A property-editor fence: its authored source, the mapping input.schema.json (propertyEditor) validated, and the fields it may write (capabilities/property-editors#Document node).",
+          "description": "A property-editor fence: its authored source, the mapping input.schema.json (propertyEditor) validated, the fields it may write, the vault-relative path of the note it edits and, built with answers, the edit committed to its field (capabilities/property-editors#Document node).",
           "if": {"properties": {"type": {"const": "property-editors"}}},
           "then": {"properties": {"attrs": {
-            "type": "object", "additionalProperties": false, "required": ["source", "spec", "writes"],
+            "type": "object", "additionalProperties": false, "required": ["source", "spec", "writes", "note"],
             "properties": {
               "source": {"type": "string"}, "spec": {"type": "object"},
-              "writes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+              "writes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+              "note": {"type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$)).+\\.md$"},
+              "edit": {"$ref": "answers.schema.json#/$defs/edit"}
             }
           }}}
         },

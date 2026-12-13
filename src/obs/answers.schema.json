@@ -1,11 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "obs answers",
-  "$comment": "A reader's verdicts on the chapters that ask for a bless (input-model#Answers): the one definition the adapter writes and obs-document --answers reads.",
+  "$comment": "A reader's verdicts on the chapters that ask for a bless and committed field edits (input-model#Answers): the one definition the adapter writes and obs-document --answers reads.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "verdicts"
+  "anyOf": [
+    {
+      "required": [
+        "verdicts"
+      ]
+    },
+    {
+      "required": [
+        "edits"
+      ]
+    }
   ],
   "properties": {
     "verdicts": {
@@ -13,9 +22,39 @@
       "items": {
         "$ref": "#/$defs/verdict"
       }
+    },
+    "edits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edit"
+      }
     }
   },
   "$defs": {
+    "edit": {
+      "$comment": "A committed field edit, which obs checks against the note's property editor and the caller applies (input-model#Answers).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "note",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "note": {
+          "$comment": "The note's vault-relative POSIX path, as its property-editors node's attrs.note.",
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
     "version": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",
