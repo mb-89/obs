@@ -23,9 +23,12 @@ that flow, obs work follows this order:
 
 This repository must remain publishable. The shared
 [Public safety](../se/AGENTS.md#public-safety) policy from `se` applies. Install its local Git
-hooks with `setup.ps1 -Repo <repository>`. Push only with se's `work_tickets.py push`, which runs
-the public check first, as `public_check` in `se.toml` sets; se's
+hooks with `setup.ps1 -Repo <repository>`. On a machine set up that way, push only through se's
+public check, as `public_check` in `se.toml` sets; se's
 [Project settings](../se/README.md#project-settings) own that setting.
+A cloud session cannot run that check. It pushes its own `claude/*` branch with plain `git push`, puts
+no private data in any file, test or message, and says so in its report. The public check runs before
+such a branch merges into `main`.
 obs's local terms live in `.public-check.local` at the repository root, untracked and ignored;
 se's [README](../se/README.md) leads to the rules for its entries.
 Do not copy the shared process guidance into this repository. obs lands on `main` through pull
