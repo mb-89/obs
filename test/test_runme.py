@@ -1,12 +1,10 @@
-"""obs's entry through se's generic RUNME pair: RUNME.conf declares what obs needs and its command
-line, and RUNME.sh hands every argument to obs-document in the caller's folder.
+"""obs's entry through the generic RUNME.cmd: the section runme: of se.yaml declares what obs needs and its
+command line, and RUNME hands every argument to obs-document in the caller's folder.
 
-The pair itself is se's generic one, copied once from se; these tests hold
-obs's declaration and what a call through it does. spec/design_input/cli.md, "Setup", owns the
-behaviour; RUNME.sh's header owns RUNME.conf's format.
+RUNME.cmd is the same file in every project and has its own tests; these hold what a call through it does.
+spec/design_input/cli.md, "Setup", owns the behaviour; the head of RUNME.cmd owns the section's format.
 """
 import os
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -17,8 +15,7 @@ from installed_components import install_adapter
 from obs import document
 
 ROOT = Path(__file__).parents[1]
-RUNME = ROOT / "RUNME.sh"
-CONF = ROOT / "RUNME.conf"
+RUNME = ROOT / "RUNME.cmd"
 # What the suite's process sets and a person's shell does not: the suite's environment, which uv
 # would otherwise warn about, as test/spec_build.py drops it; and uv's TLS choice.
 DROPPED = ("VIRTUAL_ENV", "UV_NATIVE_TLS")
@@ -35,13 +32,7 @@ def _run(command: list[str], cwd: Path) -> subprocess.CompletedProcess:
                           capture_output=True, timeout=600)
 
 
-def _entries(kind: str) -> list[list[str]]:
-    """RUNME.conf's lines of one kind, each split into its words after the kind."""
-    lines = CONF.read_text(encoding="utf-8").splitlines()
-    return [line.split()[1:] for line in lines if line.split()[:1] == [kind]]
-
-
-@pytest.mark.spawns("entry: RUNME.sh")
+@pytest.mark.spawns("entry: RUNME.cmd")
 def test_runme_help_is_obs_documents_help(capsys, monkeypatch) -> None:
     """The one test that starts RUNME as a real process: it hands every argument to obs-document,
     whose help it prints as obs-document's main does in-process."""
@@ -66,10 +57,3 @@ def test_a_relative_path_resolves_from_the_callers_folder(tmp_path: Path, monkey
     monkeypatch.chdir(tmp_path)
     assert document.main(["--source", "vault/manifest.md", "--adapter", "fixture", "--destination", "out.html"]) == 0
     assert (tmp_path / "out.html").is_file()
-
-
-def test_runme_conf_declares_obs_needs_and_its_command_line() -> None:
-    assert [entry[0] for entry in _entries("need")] == ["git", "curl", "uv", "npm"]
-    [run] = [shlex.split(" ".join(entry)) for entry in _entries("run")]
-    assert run[:4] == ["uv", "run", "--project", "$RUNME_ROOT"]
-    assert run[4:] == ["obs-document"]

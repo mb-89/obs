@@ -58,8 +58,8 @@ two mechanisms would find adapters two ways, and a second adapter would still ne
 
 `obs-components` is the one command. It needs a Git checkout of obs, the one the core runs from; run
 from no checkout, it fails naming the folder and the remedy, to run it from a clone. Through RUNME
-it is `RUNME.sh components` (or `RUNME.ps1 components`): `obs-document components ARGS` runs `obs-components
-ARGS`, since RUNME, se's, starts one command.
+it is `RUNME.cmd components`: `obs-document components ARGS` runs `obs-components ARGS`, since RUNME
+starts one command.
 
 Every Git call the command makes goes through its one Git door, `components.GIT`: the checkout's
 folder and remotes, a repository's tags, the names at the root of a release's tree and the fetch of

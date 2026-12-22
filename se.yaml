@@ -1,0 +1,4 @@
+# The start file RUNME.cmd reads this section: its head says what the lines mean.
+runme:
+  need: git uv npm
+  run: uv run --project $here obs-document

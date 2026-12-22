@@ -1,7 +1,7 @@
 # obs
 
 ```sh
-git clone https://github.com/<owner>/<repository> obs && cd obs && ./RUNME.sh components install obs-html && ./RUNME.sh --source spec/manifest.md --adapter obs-html --destination out.html --execute-commands
+git clone https://github.com/<owner>/<repository> obs && cd obs && ./RUNME.cmd components install obs-html && ./RUNME.cmd --source spec/manifest.md --adapter obs-html --destination out.html --execute-commands
 ```
 
 That line gets obs, installs what the machine lacks and builds obs's own specification into
