@@ -116,8 +116,8 @@ names the command that installs Playwright's.
 the file names its source. It installs what the section declares and the machine lacks, then hands
 every argument to `uv run obs-document` in the caller's folder: `--help` prints obs-document's help.
 
-Only after the first word `--runme` the next word is RUNME's own: `setup` installs without a start, and
-`update` takes the newest obs.
+Only after the first word `--runme` the next word is RUNME's own: `setup` installs without a start,
+obs's Python packages too, so the start after it needs no network; `update` takes the newest obs.
 
 ### Getting it running
 

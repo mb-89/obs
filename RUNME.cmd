@@ -168,17 +168,18 @@ _recipe() { # <program>: the command that installs it here, or nothing
       echo "$_p || { ${_sudo}apt-get update -q; $_p; }" ;;
   esac
 }
+# An installer of Windows changes the PATH of the next terminal only: this takes it now, also for an old terminal.
+_path() { [ "$_pm" != winget ] || PATH="$PATH:$(cygpath -p "$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User')" </dev/null | tr -d '\r')")"; }
 _get() { # <program>: installs it
   _how=$(_recipe "$1")
   [ -n "$_how" ] || _die "$1 is missing and RUNME knows no way to install it here" "install $1, then run RUNME again"
   case $_how in curl*) _has curl || (_get curl) || exit ;; esac
   echo "RUNME: installing $1: $_how" >&2
   _said=$(sh -c "$_how" </dev/null 2>&1) || :
-  [ "$_pm" != winget ] || # an installer changes the PATH of the next terminal only
-    PATH="$PATH:$(cygpath -p "$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User')" </dev/null | tr -d '\r')")"
+  _path
   _has "$1" || { printf '%s\n' "$_said" >&2; _die "$1 is still missing" "read the message above; run RUNME again, or install $1 yourself"; }
 }
-for _p in $(_value need); do _has "$_p" || _get "$_p"; done
+for _p in $(_value need); do _has "$_p" || { _path; _has "$_p"; } || _get "$_p"; done
 _prepare=$(_value prepare)
 [ -z "$_prepare" ] || (cd "$here" && RUNME_WORD=$_word sh -fc "IFS=; $_prepare") </dev/null >&2 ||
   _die "the prepare line of se.yaml failed: $_prepare" "read the message above"

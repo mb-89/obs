@@ -59,10 +59,49 @@ jobs:
           echo "$command"
           folder=$(mktemp -d)
           cd "$folder" && bash -c "$command"
-  # One status for the README and the whole suite, whichever shards it has: the required check.
+  # The start on Windows as a person makes it: RUNME.cmd in cmd and in PowerShell, from a folder with a space in its name,
+  # on a runner that has no uv. The build is one small document in HTML.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: my tools/obs
+      - uses: actions/cache@v5
+        with:
+          path: ~\AppData\Local\uv\cache
+          key: start-windows-${{ hashFiles('my tools/obs/uv.lock') }}
+      - name: "cmd: the first start installs, the second one does not, a wrong word gives its exit code"
+        shell: cmd
+        working-directory: my tools\obs
+        run: |
+          call .\RUNME.cmd --help >..\help.txt || exit /b 1
+          findstr /b /c:"usage: obs-document" ..\help.txt || exit /b 1
+          call .\RUNME.cmd --help >..\help.txt 2>..\second.txt || exit /b 1
+          type ..\second.txt
+          findstr installing ..\second.txt && exit /b 1
+          call .\RUNME.cmd --no-such-word
+          if not %errorlevel%==2 exit /b 1
+          exit /b 0
+      - name: "PowerShell: builds a small document from another folder"
+        shell: powershell
+        working-directory: my tools
+        run: |
+          .\obs\RUNME.cmd components install obs-html
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory 'my vault' | Out-Null
+          Set-Content 'my vault\manifest.md' '- [[note]]'
+          Set-Content 'my vault\note.md' '# Note', '', 'One note.'
+          .\obs\RUNME.cmd --source 'my vault\manifest.md' --adapter obs-html --destination 'a page.html'
+          if ($LASTEXITCODE -or -not (Test-Path 'a page.html')) { exit 1 }
+          .\obs\RUNME.cmd --no-such-word
+          if ($LASTEXITCODE -ne 2) { exit 1 }
+          exit 0
+  # One status for the README, the start on Windows and the whole suite, whichever shards it has: the required check.
   check:
-    needs: [readme, shard]
+    needs: [readme, windows, shard]
     if: always()
     runs-on: ubuntu-26.04
     steps:
-      - run: test "${{ needs.readme.result }}" = success && test "${{ needs.shard.result }}" = success
+      - run: test "${{ needs.readme.result }}" = success && test "${{ needs.windows.result }}" = success && test "${{ needs.shard.result }}" = success

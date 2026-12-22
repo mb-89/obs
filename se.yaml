@@ -1,4 +1,5 @@
 # The start file RUNME.cmd reads this section: its head says what the lines mean.
 runme:
   need: git uv npm
+  prepare: test -z "$RUNME_WORD" || uv sync
   run: uv run --project $here obs-document
