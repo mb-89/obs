@@ -78,10 +78,21 @@ def parse_address(address: str) -> Address | None:
     return Address(address, host.lower(), parts[-2], repository) if repository else None
 
 
+def _served_by_github(host: str) -> bool:
+    """Whether GitHub runs ``host``, github.com or a tenant's below ghe.com, as gh tells them apart: any
+    other host is a GitHub Enterprise Server, with its API and its login variables elsewhere."""
+    return host == "github.com" or host.endswith(".ghe.com")
+
+
+def _api(host: str) -> str:
+    """The address of ``host``'s API."""
+    return f"https://api.{host}" if _served_by_github(host) else f"https://{host}/api/v3"
+
+
 def _login_variables(host: str) -> tuple[str, str]:
-    """The environment variables gh reads ``host``'s login from: on github.com GH_TOKEN or GITHUB_TOKEN, on
-    any other host GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN."""
-    return ("GH_TOKEN", "GITHUB_TOKEN") if host == "github.com" else ("GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN")
+    """The environment variables gh reads ``host``'s login from: GH_TOKEN or GITHUB_TOKEN where GitHub runs
+    it, on a GitHub Enterprise Server GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN."""
+    return ("GH_TOKEN", "GITHUB_TOKEN") if _served_by_github(host) else ("GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN")
 
 
 def _token(host: str = "github.com") -> str | None:
@@ -120,11 +131,11 @@ def _get_json(url: str, token: str | None) -> object:
 
 def github_repositories(owner: str, host: str = "github.com") -> list[str]:
     """The names of ``owner``'s repositories on ``host`` that carry the topic, through GitHub's repository
-    search at the host's API (``api.<host>``), with the person's login for that host where there is one."""
+    search at the host's API (``_api``), with the person's login for that host where there is one."""
     token, names, page = _token(host), [], 1
     query = urllib.parse.quote(f"topic:{TOPIC} user:{owner} fork:true")
     while True:
-        result = _get_json(f"https://api.{host}/search/repositories?q={query}&per_page=100&page={page}", token)
+        result = _get_json(f"{_api(host)}/search/repositories?q={query}&per_page=100&page={page}", token)
         items = result.get("items", []) if isinstance(result, dict) else []
         names += [item["name"] for item in items if isinstance(item, dict) and isinstance(item.get("name"), str)]
         if len(items) < 100 or page == 10:  # The search answers at most 1000 results.
