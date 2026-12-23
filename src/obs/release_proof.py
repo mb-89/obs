@@ -8,8 +8,8 @@ class's parameters, and each `obs-*` command of `pyproject.toml` with the subcom
 of the module its entry names. A name whose docstring, or a command or option whose help, starts
 with "Deprecated" is marked deprecated.
 
-`python -m obs.release_proof kind --base <rev>` prints the kind the release states, `se.toml`'s
-`[project] version` against the one at `<rev>`: major, minor, patch, or none where it is the same.
+`python -m obs.release_proof kind --base <rev>` prints the kind the release states, `obs.version`
+of `se.yaml` against the release `<rev>` names, a tag `v<version>`, or the version its `se.yaml` states: major, minor, patch, or none where it is the same.
 `python -m obs.release_proof check --base <rev> [--kind K]` diffs the surface of the working tree
 against that of `<rev>` and refuses each break the kind does not allow. Exit code 0 passed, 1
 refused, 2 the base cannot be read.
@@ -171,11 +171,20 @@ def refusals(base: Mapping[str, Entry], head: Mapping[str, Entry], kind: str | N
     return lines
 
 
-def _version(text: str) -> tuple[int, ...]:
-    value = tomllib.loads(text).get("project", {}).get("version", "")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", str(value)):
-        raise ValueError(f"se.toml: [project] version {value!r} is no <major>.<minor>.<patch>")
-    return tuple(int(part) for part in value.split("."))
+def _version(settings: str) -> str:
+    """`obs.version` of the text of a `se.yaml`, read as one line: the release workflow runs this module
+    on a bare Python, which has no YAML reader."""
+    section = re.search(r"^obs:\n((?:[ #].*\n|\n)*)", settings, re.MULTILINE)
+    value = re.search(r"^  version: (\d+\.\d+\.\d+)$", section[1], re.MULTILINE) if section else None
+    if value is None:
+        raise ValueError("se.yaml: obs.version is no <major>.<minor>.<patch>")
+    return value[1]
+
+
+def _base_version(root: Path, base: str) -> str:
+    """The version of the release ``base``: the one its tag names, else its commit's `se.yaml` states."""
+    tag = re.fullmatch(r"v(\d+\.\d+\.\d+)", base)
+    return tag[1] if tag else _version(_git(root, "show", f"{base}:se.yaml"))
 
 
 def release_kind(base: str, version: str) -> str | None:
@@ -216,7 +225,7 @@ def build_parser() -> argparse.ArgumentParser:
     kind.add_argument("--base", required=True, help="the last release's tag or commit")
     check = commands.add_parser("check", help="refuse each break of the surface the kind does not allow")
     check.add_argument("--base", required=True, help="the last release's tag or commit")
-    check.add_argument("--kind", choices=KINDS, help="the release kind; default: the one se.toml states")
+    check.add_argument("--kind", choices=KINDS, help="the release kind; default: the one se.yaml states")
     return parser
 
 
@@ -224,8 +233,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = args.root
     try:
-        stated = release_kind(".".join(map(str, _version(_git(root, "show", f"{args.base}:se.toml")))),
-                              ".".join(map(str, _version((root / "se.toml").read_text(encoding="utf-8")))))
+        stated = release_kind(_base_version(root, args.base),
+                              _version((root / "se.yaml").read_text(encoding="utf-8")))
         base = None if args.command == "kind" else surface(revision_files(root, args.base))
     except (subprocess.CalledProcessError, ValueError) as error:
         print(f"release-proof: the base {args.base} cannot be read: {getattr(error, 'stderr', None) or error}",

@@ -98,3 +98,13 @@ these sections in order. Check: `uv run --no-project python <se>/scripts/se_modu
 - **Steps:** on a machine whose obs clone has a remote on such a host, sign that host's login in
   (`gh auth login --hostname <host>`).
 - **Check:** `uv run --project <obs> obs-components 2>&1 | grep -c 'cannot list owner'` prints `0`.
+
+## obs 10.7
+
+### RUNME is one file, `RUNME.cmd`
+
+- **Change:** `RUNME.sh`, `RUNME.ps1`, `RUNME.conf` and `se.toml` are gone. `RUNME.cmd` starts obs on
+  every platform, and `se.yaml` is obs's one settings file.
+- **Steps:** replace `RUNME.sh` and `powershell -ExecutionPolicy Bypass -File RUNME.ps1` of obs by
+  `RUNME.cmd` in scripts, workflows and docs; a program starts it as `sh RUNME.cmd`.
+- **Check:** `git grep -nE 'obs/RUNME\.(sh|ps1)'` prints nothing.

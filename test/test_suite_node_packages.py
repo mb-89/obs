@@ -1,4 +1,4 @@
-"""The complete suite's setup (`test/suite.py --setup`, se.toml's `[tests] setup`) installs its Node
+"""The complete suite's setup (`test/suite.py --setup`) installs its Node
 test packages, only when a package's `node_modules` is missing or was installed from another
 lockfile, and the browser tests' engine where Playwright's browsers folder holds none; the suite
 itself installs nothing and refuses to run without its packages. npm and Playwright are faked: no
@@ -270,14 +270,13 @@ def test_the_suite_without_setup_runs_no_part_and_names_the_setup_command(monkey
     error = capsys.readouterr().err
     assert str(stale / "package-lock.json") in error
     assert "uv run python test/suite.py --setup" in error
-    assert "[tests] setup" in error
 
 
-def test_se_runs_the_setup_command_before_the_suite() -> None:
-    import tomllib
-
-    tests = tomllib.loads((suite.ROOT / "se.toml").read_text(encoding="utf-8"))["tests"]
-    assert tests["setup"] == ["uv", "run", "python", "test/suite.py", "--setup"]
+def test_ci_runs_the_setup_command_the_suite_names_before_each_suite_run() -> None:
+    workflow = (suite.ROOT / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
+    runs = [line.split("run: ", 1)[1] for line in workflow.splitlines() if "run: uv run" in line]
+    assert runs and all(setup == suite.SETUP_COMMAND and "test/suite.py" in run and "--setup" not in run
+                        for setup, run in zip(runs[::2], runs[1::2], strict=True)), runs
 
 
 def test_a_focused_run_installs_the_packages_not_installed_from_their_lockfiles(tmp_path) -> None:
