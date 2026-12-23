@@ -56,7 +56,7 @@ part runs. A focused run (`uv run pytest` in a part's folder) needs no setup ste
 `conftest.py` calls `set_up_focused_run` from `pytest_sessionstart`, which installs, as `--setup`
 does, every package not installed from its current lockfile, under a lock shared by the parts.
 
-    uv run python test/suite.py --setup
+    uv run --upgrade python test/suite.py --setup
     uv run python test/suite.py
     uv run python test/suite.py --shard 1/2
     uv run python test/suite.py --measure-weights <run folder>...
@@ -89,7 +89,8 @@ PARTS = [ROOT]
 SETUP = "--setup"
 # `--measure-weights <run folder>...`: print SHARD_WEIGHTS and TIER_WEIGHTS measured from runs' reports.
 MEASURE = "--measure-weights"
-SETUP_COMMAND = f"uv run python test/suite.py {SETUP}"
+# --upgrade: no lock file is committed, so the setup resolves the newest releases pyproject.toml admits.
+SETUP_COMMAND = f"uv run --upgrade python test/suite.py {SETUP}"
 PARALLEL = ["--dist", "loadgroup", "--no-loadscope-reorder"]
 REPORTS_VARIABLE = "SE_TEST_REPORTS"
 # `--shard i/n`: run only the i-th of n shards of every part (keep_shard), named to the parts here.

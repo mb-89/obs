@@ -16,7 +16,7 @@ landing = "fast-forward"
 
 [tests]
 # The complete suite, its setup and its time budget; test/suite.py's docstring says what each runs.
-setup = ["uv", "run", "python", "test/suite.py", "--setup"]
+setup = ["uv", "run", "--upgrade", "python", "test/suite.py", "--setup"]
 command = ["uv", "run", "python", "test/suite.py", "--durations=10"]
 target_seconds = 100
 limit_seconds = 120

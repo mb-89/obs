@@ -137,7 +137,7 @@ class ComponentGit:
 SOURCE_COMMIT = "5" * 40
 """The commit the source archive's fake names for obs's checkout."""
 SOURCE_ORIGIN = "https://example.test/obs/obs.git"
-SOURCE_LOCKFILES = ("src/obs/diagrams/package-lock.json", "uv.lock")
+SOURCE_LOCKFILES = ("src/obs/diagrams/package-lock.json",)
 """The lockfiles Git tracks in obs's checkout, as its contract test shows."""
 
 

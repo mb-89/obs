@@ -269,7 +269,7 @@ def test_the_suite_without_setup_runs_no_part_and_names_the_setup_command(monkey
     assert suite.main([]) == 1
     error = capsys.readouterr().err
     assert str(stale / "package-lock.json") in error
-    assert "uv run python test/suite.py --setup" in error
+    assert "uv run --upgrade python test/suite.py --setup" in error
     assert "[tests] setup" in error
 
 
@@ -277,7 +277,7 @@ def test_se_runs_the_setup_command_before_the_suite() -> None:
     import tomllib
 
     tests = tomllib.loads((suite.ROOT / "se.toml").read_text(encoding="utf-8"))["tests"]
-    assert tests["setup"] == ["uv", "run", "python", "test/suite.py", "--setup"]
+    assert tests["setup"] == ["uv", "run", "--upgrade", "python", "test/suite.py", "--setup"]
 
 
 def test_a_focused_run_installs_the_packages_not_installed_from_their_lockfiles(tmp_path) -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
@@ -81,6 +82,24 @@ def test_an_allowed_file_no_vendor_manifest_pins_fails() -> None:
     allowed = {"adapters/html/src/obs_html/artifact.js": "big", "src/obs/big.json": "big"}
 
     assert [finding.split(":", 1)[0] for finding in unpinned_findings(ROOT, allowed)] == sorted(allowed)
+
+
+def test_obs_commits_no_lock_file_of_uv_or_se_and_resolves_within_each_major(tracked_files) -> None:
+    """uv.lock and se.lock are local caches: Git ignores them, and pyproject.toml bounds what a fresh
+    resolution takes, a release 7 days old at the newest and never the next major."""
+    assert [path for path in tracked_files if Path(path).name in ("uv.lock", "se.lock")] == []
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert {"uv.lock", "se.lock"} <= set(ignored)
+    projects = [path for path in tracked_files if Path(path).name == "pyproject.toml"]
+    assert projects
+    for path in projects:
+        project = tomllib.loads((ROOT / path).read_text(encoding="utf-8"))
+        assert project["tool"]["uv"]["exclude-newer"] == "7 days", path
+        required = [*project["project"]["dependencies"],
+                    *(entry for group in project.get("dependency-groups", {}).values() for entry in group)]
+        for requirement in required:
+            bounds = re.fullmatch(r"[\w-]+>=(\d+)[\d.]*,<(\d+)", requirement)
+            assert bounds and int(bounds[2]) == int(bounds[1]) + 1, f"{path}: {requirement}"
 
 
 def test_obs_workflows_are_its_own_files_that_no_program_writes() -> None:

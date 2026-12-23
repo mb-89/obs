@@ -26,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: uv run python test/suite.py --setup
+      - run: uv run --upgrade python test/suite.py --setup
       - run: uv run python test/suite.py --shard ${{ matrix.shard }}/2
         env:
           SE_TEST_REPORTS: ${{ runner.temp }}/junit
