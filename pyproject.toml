@@ -5,14 +5,16 @@ description = "Generate portable HTML documents from Obsidian-compatible Markdow
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
+# No lock file is committed: each requirement ends at the next major, so a fresh resolution takes the
+# newest release within the declared one.
 dependencies = [
-    "jsonschema>=4.26.0",
-    "markdown-it-py>=4.2.0",
-    "mdit-py-plugins>=0.6.1",
-    "pint>=0.25.3",
-    "playwright>=1.64.0",
-    "pyyaml>=6.0.3",
-    "sympy>=1.14.0",
+    "jsonschema>=4.26.0,<5",
+    "markdown-it-py>=4.2.0,<5",
+    "mdit-py-plugins>=0.6.1,<1",
+    "pint>=0.25.3,<1",
+    "playwright>=1.64.0,<2",
+    "pyyaml>=6.0.3,<7",
+    "sympy>=1.14.0,<2",
 ]
 
 [project.scripts]
@@ -22,13 +24,16 @@ obs-lsp = "obs.lsp:main"
 
 [dependency-groups]
 dev = [
-    "filelock>=4.2.9",
-    "pytest>=8.0",
-    "pytest-timeout>=2.4.0",
-    "pytest-xdist>=3.8.0",
+    "filelock>=4.2.9,<5",
+    "pytest>=9.0,<10",
+    "pytest-timeout>=2.4.0,<3",
+    "pytest-xdist>=3.8.0,<4",
 ]
 
 [tool.uv]
+# A release is taken once it is 7 days old; uv reads a span since 0.9.17.
+exclude-newer = "7 days"
+required-version = ">=0.9.17"
 # Build the core again when what hatch_build.py generates from changes.
 cache-keys = [{ file = "pyproject.toml" }, { file = "hatch_build.py" }, { file = "spec/capabilities/**" },
               { file = "src/obs/capabilities.py" }, { file = "src/obs/diagrams/package-lock.json" },

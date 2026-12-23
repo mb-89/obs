@@ -7,7 +7,6 @@ import base64
 import json
 import os
 import subprocess
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -117,7 +116,7 @@ CHECKOUT = Path(__file__).resolve().parents[1]
 @pytest.mark.door("source-git")
 def test_the_archive_records_the_obs_commit_and_lockfiles_that_rebuild_it(tmp_path, fakes) -> None:
     """The record names what rebuilds the artifact: the origin of obs's checkout, the commit of the
-    checkout obs runs from and the versions of every lockfile Git tracks there. It is the contract of
+    checkout obs runs from and the versions of every lockfile Git tracks there and of uv's own. It is the contract of
     sources.run_git too: the fake knows the checkout and its lockfiles as real Git does, and that a
     folder outside it is no checkout."""
     build = build_document(source_vault(tmp_path) / "manifest.md", capability_reference(),
@@ -127,11 +126,8 @@ def test_the_archive_records_the_obs_commit_and_lockfiles_that_rebuild_it(tmp_pa
                           text=True, check=True).stdout.strip()
     origin = subprocess.run(["git", "-C", str(CHECKOUT), "remote", "get-url", "origin"], capture_output=True,
                             text=True, check=True).stdout
-    locked = {item["name"]: item["version"]
-              for item in tomllib.loads((CHECKOUT / "uv.lock").read_text(encoding="utf-8"))["package"]}
     assert build["repository"] == sources.origin_url(origin)
     assert build["commit"] == head
-    assert build["lockfiles"]["uv.lock"] == locked
     diagrams = json.loads((CHECKOUT / "src/obs/diagrams/package-lock.json").read_text(encoding="utf-8"))
     assert build["lockfiles"]["src/obs/diagrams/package-lock.json"]["mermaid"] == \
         diagrams["packages"]["node_modules/mermaid"]["version"]
@@ -139,7 +135,20 @@ def test_the_archive_records_the_obs_commit_and_lockfiles_that_rebuild_it(tmp_pa
     for door in (sources.run_git, fakes.source_git):
         assert Path(door(CHECKOUT / "src", "rev-parse", "--show-toplevel").stdout.strip()) == CHECKOUT
         assert door(tmp_path, "rev-parse", "--show-toplevel").returncode != 0
-    assert set(build["lockfiles"]) == set(doors.SOURCE_LOCKFILES)
+    assert set(build["lockfiles"]) - {sources.UV_LOCKFILE} == set(doors.SOURCE_LOCKFILES)
+
+
+def test_the_record_names_the_versions_of_the_checkouts_own_uv_lock_where_it_has_one(tmp_path, monkeypatch) -> None:
+    """Git tracks no uv.lock, so the record is the only place that names the Python packages."""
+    answers = {"rev-parse --show-toplevel": str(tmp_path), "rev-parse HEAD": "5" * 40,
+               "remote get-url origin": "https://example.test/obs/obs.git"}
+    monkeypatch.setattr(sources, "run_git", lambda folder, *arguments: subprocess.CompletedProcess(
+        arguments, 0, answers.get(" ".join(arguments), ""), ""))
+
+    assert sources.generator(tmp_path)["lockfiles"] == {}
+    (tmp_path / "uv.lock").write_text('version = 1\n[[package]]\nname = "pint"\nversion = "0.26.2"\n'
+                                      '[[package]]\nname = "local"\n', encoding="utf-8")
+    assert sources.generator(tmp_path)["lockfiles"] == {"uv.lock": {"pint": "0.26.2"}}
 
 
 def test_the_one_call_build_records_its_arguments_without_a_path_of_the_build_machine(tmp_path) -> None:

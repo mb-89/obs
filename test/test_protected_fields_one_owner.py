@@ -31,7 +31,7 @@ def _lists(text: str):
 def test_the_protected_field_list_appears_only_in_the_core_schema(tracked_files) -> None:
     found = []
     for path in tracked_files:
-        if path in EXCEPTIONS or path == "uv.lock" or path.endswith("/uv.lock"):
+        if path in EXCEPTIONS:
             continue
         try:
             text = (ROOT / path).read_text(encoding="utf-8")

@@ -43,8 +43,10 @@ def css_snippets(vault_root: Path, folder: str) -> list[dict[str, str]]:
 
 PACKAGE = Path(__file__).resolve().parent
 """The running obs package, whose checkout names the commit that rebuilds an artifact."""
-LOCKFILES = ("*uv.lock", "*package-lock.json")
-"""The Git pathspecs of the lockfiles whose versions the archive records."""
+LOCKFILES = ("*package-lock.json",)
+"""The Git pathspecs of the tracked lockfiles whose versions the archive records."""
+UV_LOCKFILE = "uv.lock"
+"""The checkout's own record of the Python packages it runs, which uv writes and Git ignores."""
 
 
 def source_archive(vault_root: Path, assets: list[dict[str, object]], snippets: list[dict[str, str]],
@@ -75,9 +77,12 @@ def generator(package: Path) -> dict[str, object]:
     checkout = Path(_git(package, "rev-parse", "--show-toplevel"))
     commit = _git(checkout, "rev-parse", "HEAD")
     lockfiles = {}
-    for name in sorted(filter(None, _git(checkout, "ls-files", "-z", "--", *LOCKFILES).split("\0"))):
+    names = [name for name in _git(checkout, "ls-files", "-z", "--", *LOCKFILES).split("\0") if name]
+    if (checkout / UV_LOCKFILE).is_file():
+        names.append(UV_LOCKFILE)
+    for name in sorted(names):
         text = (checkout / name).read_text(encoding="utf-8")
-        if name.endswith("uv.lock"):
+        if name == UV_LOCKFILE:
             lockfiles[name] = {item["name"]: item["version"] for item in tomllib.loads(text).get("package", [])
                                if "version" in item}
         else:

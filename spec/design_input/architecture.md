@@ -273,8 +273,10 @@ the Document alone and the core is what knows it:
 - the `repository`: the `origin` remote of the checkout obs runs from, as an https URL without
   credentials (an `ssh` remote in its https form), so a copy of obs on another host names that host,
 - the `commit` of the checkout obs runs from (core and adapter come from this one repository),
-- the package versions of every lockfile Git tracks there (`lockfiles`, by
-  repository-relative path: `uv.lock` and each `package-lock.json`),
+- the package versions of its lockfiles (`lockfiles`, by repository-relative path): each
+  `package-lock.json` Git tracks, and the `uv.lock` uv wrote there, which Git ignores, so this
+  record is the only one of the Python packages that built the artifact; it is left out where
+  the checkout has none,
 - and the `arguments` of the call that rebuild it, in the order `--adapter NAME`,
   `--destination` with the destination's file name only, each `--adapter-option`,
   `--execute-commands`, `--embed-source`.

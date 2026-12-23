@@ -4,6 +4,10 @@
 /spec/design_output/*
 !/spec/design_output/.gitkeep
 
+# Local caches of what uv and se resolved; no repository commits them (AGENTS.md, Invariants)
+uv.lock
+se.lock
+
 # Local Python state
 /.pytest_cache/
 /src/.venv/
