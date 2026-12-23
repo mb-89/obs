@@ -891,7 +891,7 @@ same drawing. The same text gives the same SVG, whether inline or from a file.
 
 One vault's Mermaid diagrams are the same SVG on every host. Mermaid sizes a drawing by its
 measured text, so the core ships one font with the renderers, Arimo, and measures only that one,
-at its unrounded letter widths. It gives Mermaid the same random numbers for each drawing.
+at its unrounded letter widths and a stated line height. It gives Mermaid the same random numbers for each drawing.
 
 The SVG names Arimo and then Arial, Helvetica and Liberation Sans, which have its letter widths, so a
 reader's browser draws the text as wide as it was measured and no SVG carries a font.

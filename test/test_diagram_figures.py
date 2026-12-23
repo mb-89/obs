@@ -136,12 +136,12 @@ HOST_DEPENDENT = {
 # Their drawings' sizes (viewBox), measured on Linux: the suite holds every host it runs on to them. A new
 # Mermaid or font version may change them; then they are measured again.
 SIZES = {
-    "flowchart": "0 0 128.90625 278",
-    "sequence": "-50 -10 478 262",
+    "flowchart": "0 0 128.90625 282",
+    "sequence": "-50 -10 478 265",
     "gantt": "0 0 1264 124",
-    "c4": "0 -10 832 447.9464111328125",
-    "class": "0 0 162.3828125 270",
-    "gitGraph": "-117.1484375 -20.5 275.1484375 173.77691650390625",
+    "c4": "0 -10 832 449.9464111328125",
+    "class": "0 0 162.3828125 274",
+    "gitGraph": "-117.1484375 -21 275.1484375 174.98402404785156",
     "architecture": "-82.5 -65.5 245 262",
 }
 
