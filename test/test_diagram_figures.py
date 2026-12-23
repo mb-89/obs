@@ -162,12 +162,15 @@ def _drawn_in_a_fresh_session(monkeypatch) -> dict[str, str]:
 
 
 def test_a_mermaid_diagram_is_the_same_svg_where_the_hosts_fonts_are_gone(figures, tmp_path, monkeypatch) -> None:
-    """Two fresh sessions, as two builds of one vault, the second in a browser that finds no font of the
-    host: Mermaid measures the font the core ships. (Chromium on Linux takes its fonts from fontconfig's
-    file; on another platform both browsers have the host's fonts, and the test holds only the repetition.)"""
+    """Two fresh sessions, as two builds of one vault, the second in a browser that finds only the host's
+    monospace font whatever it asks for: Mermaid measures the font the core ships. (Chromium on Linux takes
+    its fonts from fontconfig's file; on another platform both browsers have the host's fonts, and the test
+    holds only the repetition.)"""
     here = _drawn_in_a_fresh_session(monkeypatch)
     configuration = tmp_path / "fonts.conf"
-    configuration.write_text(f"<fontconfig><cachedir>{tmp_path / 'cache'}</cachedir></fontconfig>", encoding="utf-8")
+    configuration.write_text('<fontconfig><include>/etc/fonts/fonts.conf</include><match target="pattern">'
+                             '<edit name="family" mode="assign" binding="strong"><string>monospace</string></edit>'
+                             "</match></fontconfig>", encoding="utf-8")
     monkeypatch.setenv("FONTCONFIG_FILE", str(configuration))
     there = _drawn_in_a_fresh_session(monkeypatch)
 
