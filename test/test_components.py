@@ -400,7 +400,12 @@ def test_github_lists_an_owners_topic_repositories_through_its_search(monkeypatc
                      "&per_page=100&page=1"]
 
 
+# A host GitHub runs for one company, put together so no line names one.
+TENANT = ".".join(("tenant", "ghe", "com"))
+
+
 def test_every_remotes_host_is_searched_through_its_own_api_with_its_own_login(monkeypatch) -> None:
+    """github.com and a tenant's host answer at api.<host>, a GitHub Enterprise Server at <host>/api/v3."""
     asked = []
 
     def answer(url, token):
@@ -413,11 +418,14 @@ def test_every_remotes_host_is_searched_through_its_own_api_with_its_own_login(m
 
     assert components.listing("github.com")("alice") == ["obs-a"]
     assert components.listing("git.example.test")("bob") == ["obs-a"]
+    assert components.listing(TENANT)("carol") == ["obs-a"]
     assert asked == [
         ("https://api.github.com/search/repositories?q=topic%3Acomponent%20user%3Aalice%20fork%3Atrue"
          "&per_page=100&page=1", "first"),
-        ("https://api.git.example.test/search/repositories?q=topic%3Acomponent%20user%3Abob%20fork%3Atrue"
-         "&per_page=100&page=1", "second")]
+        ("https://git.example.test/api/v3/search/repositories?q=topic%3Acomponent%20user%3Abob%20fork%3Atrue"
+         "&per_page=100&page=1", "second"),
+        (f"https://api.{TENANT}/search/repositories?q=topic%3Acomponent%20user%3Acarol%20fork%3Atrue"
+         "&per_page=100&page=1", "first")]
 
 
 def test_the_machine_folder_is_obs_in_the_configuration_folder_unless_named(monkeypatch, tmp_path) -> None:

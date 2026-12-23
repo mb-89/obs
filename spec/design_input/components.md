@@ -94,12 +94,14 @@ runs real Git ([Testing boundaries](quality.md#testing-boundaries)).
    component no repository offers is listed with no newest version.
 
 The host lists an owner's repositories through its repository search for the topic `component`
-and the owner, at the host's interface `api.<host>`. Every remote's host is searched the same way,
-whichever host it is: no host is special and none is left out. Two remotes are two searches, one
+and the owner, at the host's interface: `api.<host>` where GitHub runs the host, `github.com` or one
+below `ghe.com`, and `<host>/api/v3` on a GitHub Enterprise Server, any other host.
+
+Every remote's host is searched the same way, whichever host it is: no host is special and none is left out. Two remotes are two searches, one
 per owner.
 
 The search carries the person's login for that host where there is one, which a private owner
-needs. On `github.com` it is `GH_TOKEN` or `GITHUB_TOKEN`, on any other host `GH_ENTERPRISE_TOKEN`
+needs. Where GitHub runs the host it is `GH_TOKEN` or `GITHUB_TOKEN`, on a server `GH_ENTERPRISE_TOKEN`
 or `GITHUB_ENTERPRISE_TOKEN`, else the token `gh auth token --hostname <host>` prints.
 
 A host or owner

@@ -115,3 +115,12 @@ these sections in order. Check: `uv run --no-project python <se>/scripts/se_modu
 - **Steps:** replace `RUNME.sh` and `powershell -ExecutionPolicy Bypass -File RUNME.ps1` of obs by
   `RUNME.cmd` in scripts, workflows and docs; a program starts it as `sh RUNME.cmd`.
 - **Check:** `git grep -nE 'obs/RUNME\.(sh|ps1)'` prints nothing.
+
+### A host below `ghe.com` takes the login gh uses there
+
+- **Change:** for a remote on a host below `ghe.com` the component listing reads `GH_TOKEN` or
+  `GITHUB_TOKEN`, as gh does, no longer `GH_ENTERPRISE_TOKEN`; a GitHub Enterprise Server is listed
+  now, with `GH_ENTERPRISE_TOKEN`.
+- **Steps:** where a runner sets `GH_ENTERPRISE_TOKEN` for such a host, set `GH_TOKEN`; a login by
+  `gh auth login` needs no change.
+- **Check:** `uv run --project <obs> obs-components 2>&1 | grep -c 'cannot list owner'` prints `0`.
