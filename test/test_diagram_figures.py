@@ -151,20 +151,25 @@ def test_a_mermaid_diagram_has_the_same_size_on_every_host(figures) -> None:
             for kind, text in HOST_DEPENDENT.items()} == SIZES
 
 
+def _drawn_in_a_fresh_session(monkeypatch) -> dict[str, str]:
+    session = diagram._Session()
+    with monkeypatch.context() as patched:
+        patched.setattr(diagram, "_SESSION", session)
+        try:
+            return {kind: diagram.render.__wrapped__("mermaid", text) for kind, text in HOST_DEPENDENT.items()}
+        finally:
+            session.close()
+
+
 def test_a_mermaid_diagram_is_the_same_svg_where_the_hosts_fonts_are_gone(figures, tmp_path, monkeypatch) -> None:
-    """Drawn in a second browser that finds no font of the host and draws the diagrams in another order:
-    Mermaid measures the font the core ships. (Chromium on Linux takes its fonts from fontconfig's file; on
-    another platform the second browser keeps the host's fonts, and the test holds only the repetition.)"""
-    here = {kind: diagram.render.__wrapped__("mermaid", text) for kind, text in HOST_DEPENDENT.items()}
+    """Two fresh sessions, as two builds of one vault, the second in a browser that finds no font of the
+    host: Mermaid measures the font the core ships. (Chromium on Linux takes its fonts from fontconfig's
+    file; on another platform both browsers have the host's fonts, and the test holds only the repetition.)"""
+    here = _drawn_in_a_fresh_session(monkeypatch)
     configuration = tmp_path / "fonts.conf"
     configuration.write_text(f"<fontconfig><cachedir>{tmp_path / 'cache'}</cachedir></fontconfig>", encoding="utf-8")
     monkeypatch.setenv("FONTCONFIG_FILE", str(configuration))
-    session = diagram._Session()
-    monkeypatch.setattr(diagram, "_SESSION", session)
-    try:
-        there = {kind: diagram.render.__wrapped__("mermaid", text) for kind, text in reversed(HOST_DEPENDENT.items())}
-    finally:
-        session.close()
+    there = _drawn_in_a_fresh_session(monkeypatch)
 
     assert [kind for kind in here if here[kind] != there[kind]] == []
 

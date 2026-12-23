@@ -14,7 +14,7 @@ refused, so a diagram never reaches the network. The same kind and text give the
 drawn once per process.
 
 Mermaid sizes a drawing by its measured text, so it measures one font the package ships with the
-renderers, never the host's (``FONT_FACES``, ``FONT_FAMILY``): the same text then gives the same SVG on
+renderers, never the host's (``FONT_FACES``, ``FONT_FAMILY``): one vault then gives the same SVGs on
 every host. Only a character that font lacks, such as a CJK one or an emoji, is still the host's.
 """
 from __future__ import annotations

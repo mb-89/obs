@@ -889,13 +889,15 @@ figure's body holds the diagram's text as authored, for review, and the SVG, whi
 adapter shows as the figure's picture, so none needs a diagram library and print shows the
 same drawing. The same text gives the same SVG, whether inline or from a file.
 
-A Mermaid diagram also gives the same SVG on every host, since Mermaid sizes a drawing by its
-measured text: the core ships one font with the renderers, Arimo, measures only that one, at its
-unrounded letter widths, and gives Mermaid the same random numbers for each drawing. The SVG
-names Arimo and then Arial, Helvetica and Liberation Sans, which have its letter widths, so a
-reader's browser draws the text as wide as it was measured and no SVG carries a font. A font the
-diagram itself names stays, and is the host's, as is any character Arimo lacks, such as an emoji.
-A `gantt` diagram's line for today is the build's day.
+One vault's Mermaid diagrams are the same SVG on every host. Mermaid sizes a drawing by its
+measured text, so the core ships one font with the renderers, Arimo, and measures only that one,
+at its unrounded letter widths. It gives Mermaid the same random numbers for each drawing.
+
+The SVG names Arimo and then Arial, Helvetica and Liberation Sans, which have its letter widths, so a
+reader's browser draws the text as wide as it was measured and no SVG carries a font.
+
+A font the diagram itself names stays, and is the host's, as is any character Arimo lacks, such as
+an emoji. A `gantt` diagram's line for today is the build's day.
 
 A diagram file's CRLF line endings, as Windows saves them, are read as LF, so the file draws as
 its LF copy and its body holds the LF text.
