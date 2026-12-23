@@ -152,8 +152,11 @@ globalThis.obsMermaid = (() => {
   return {
     async load() {
       await Promise.all(%(stylesheets)s.map(stylesheet));
-      // Every face, so no diagram is measured before its font is there.
-      await Promise.all([...document.fonts].map(face => face.load()));
+      // Every face, so no diagram is measured before its font is there. Each states its line's height, close
+      // to Arimo's own: Windows and Linux read it from different fields of the font. A quarter below the
+      // baseline is a whole number of pixels at the usual sizes, which no host rounds its own way.
+      await Promise.all([...document.fonts].map(face =>
+        Object.assign(face, {ascentOverride: '87.5%%', descentOverride: '25%%', lineGapOverride: '0%%'}).load()));
       // Plain SVG text, no HTML labels, so the drawing shows the same as an image and in print;
       // each diagram type at its own size, not stretched to its container.
       mermaid.initialize({
