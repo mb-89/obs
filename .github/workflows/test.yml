@@ -2,7 +2,7 @@ name: test
 
 # obs's CI: obs's own complete suite (test/suite.py) on every pull request and push, in two shards
 # side by side. The job `check` is the required check a landing waits for by that name (se.toml
-# [integrate]); it passes only when every shard passed. It runs no se.
+# [integrate]); it passes only when every shard and the Windows run passed. It runs no se.
 on:
   push:
   pull_request:
@@ -38,6 +38,18 @@ jobs:
         with:
           name: junit-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/junit
+  # The complete suite on Windows, whole: a checkout and the tests behave there as on Linux.
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: uv run --upgrade python test/suite.py --setup
+      - run: uv run python test/suite.py
   # The README's one command, obs's showcase (se's guidance note readme-is-one-page), on this fresh
   # runner as a person runs it: the README's first code block, its clone address this repository's
   # and its branch the pushed one. It fails when anything is broken.
@@ -59,10 +71,10 @@ jobs:
           echo "$command"
           folder=$(mktemp -d)
           cd "$folder" && bash -c "$command"
-  # One status for the README and the whole suite, whichever shards it has: the required check.
+  # One status for the README and the whole suite on both platforms: the required check.
   check:
-    needs: [readme, shard]
+    needs: [readme, shard, windows]
     if: always()
     runs-on: ubuntu-26.04
     steps:
-      - run: test "${{ needs.readme.result }}" = success && test "${{ needs.shard.result }}" = success
+      - run: test "${{ needs.readme.result }}" = success && test "${{ needs.shard.result }}" = success && test "${{ needs.windows.result }}" = success

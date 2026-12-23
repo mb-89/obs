@@ -102,6 +102,14 @@ def test_obs_commits_no_lock_file_of_uv_or_se_and_resolves_within_each_major(tra
             assert bounds and int(bounds[2]) == int(bounds[1]) + 1, f"{path}: {requirement}"
 
 
+def test_text_files_check_out_with_lf_on_every_platform_and_cmd_scripts_with_crlf() -> None:
+    """A Windows checkout holds the bytes a Linux one holds; the later line wins, so the order counts."""
+    lines = [line for line in (ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
+             if line and not line.startswith("#")]
+
+    assert lines[:3] == ["* text=auto eol=lf", "*.cmd text eol=crlf", "*.bat text eol=crlf"]
+
+
 def test_obs_workflows_are_its_own_files_that_no_program_writes() -> None:
     """The workflows were copied once from se and are obs's own since: none says a program writes it."""
     marked = [path.name for path in sorted((ROOT / ".github" / "workflows").glob("*.yml"))

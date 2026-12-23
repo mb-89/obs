@@ -168,4 +168,4 @@ def test_the_real_shell_answers_as_its_fake(tmp_path, fakes) -> None:
     listed = _python("import os; print(*sorted(os.environ))")
     real = set(commands.run_shell(listed, tmp_path, environment, 60).stdout.split())
     fake = set(fakes.shell(listed, tmp_path, environment, 60).stdout.split())
-    assert fake == set(environment) and fake <= real <= fake | {"PWD", "SHLVL", "_", "LC_CTYPE", "OLDPWD"}
+    assert fake == set(environment) and fake <= real <= fake | {"PWD", "SHLVL", "_", "LC_CTYPE", "OLDPWD", "PROMPT"}

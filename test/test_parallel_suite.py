@@ -1,5 +1,6 @@
 """The complete suite runs in parallel workers without losing its tier summary or module sharing."""
 import os
+import re
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -710,8 +711,9 @@ def test_the_suites_tests_pass_in_a_run_that_was_dealt_a_shard(pytester, monkeyp
                                           *tests)
     output = result.stdout.str()
 
-    # Only this test and the door's contract are deselected (-k): no shard took the others away.
-    assert result.ret == 0 and " passed, 3 deselected" in output, output[-3000:]
+    # Only this test and the door's contract are deselected (-k): no shard took the others away. Windows
+    # skips the tests of what it lacks.
+    assert result.ret == 0 and re.search(r" passed(, \d+ skipped)?, 3 deselected", output), output[-3000:]
 
 
 def test_each_committed_group_that_names_a_module_names_one_of_its_parts() -> None:
