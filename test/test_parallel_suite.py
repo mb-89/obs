@@ -1,6 +1,6 @@
 """The complete suite runs in parallel workers without losing its tier summary or module sharing."""
-import re
 import os
+import re
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace

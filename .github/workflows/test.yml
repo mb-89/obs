@@ -2,7 +2,7 @@ name: test
 
 # obs's CI: obs's own complete suite (test/suite.py) on every pull request and push, in two shards
 # side by side. The job `check` is the required check a landing waits for by that name (se.toml
-# [integrate]); it passes only when every shard passed. It runs no se.
+# [integrate]); it passes only when every shard and the Windows run passed. It runs no se.
 on:
   push:
   pull_request:
@@ -71,10 +71,10 @@ jobs:
           echo "$command"
           folder=$(mktemp -d)
           cd "$folder" && bash -c "$command"
-  # One status for the README and the whole suite, whichever shards it has: the required check.
+  # One status for the README and the whole suite on both platforms: the required check.
   check:
-    needs: [readme, shard]
+    needs: [readme, shard, windows]
     if: always()
     runs-on: ubuntu-26.04
     steps:
-      - run: test "${{ needs.readme.result }}" = success && test "${{ needs.shard.result }}" = success
+      - run: test "${{ needs.readme.result }}" = success && test "${{ needs.shard.result }}" = success && test "${{ needs.windows.result }}" = success
