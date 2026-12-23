@@ -10,8 +10,12 @@ run in one headless Chromium page (``_launch`` names which) that a Playwright se
 thread holds for the whole process (Playwright's sync API allows one session per thread, and a
 caller may hold its own), started by the first diagram and closed at exit. The page's origin is a
 fake host whose every request this module answers from the installed files; any other request is
-refused, so a diagram never reaches the network. A diagram's SVG depends only on its kind and its text: the
-same text gives the same SVG, and is drawn once per process.
+refused, so a diagram never reaches the network. The same kind and text give the same SVG, which is
+drawn once per process.
+
+Mermaid sizes a drawing by its measured text, so it measures one font the package ships with the
+renderers, never the host's (``FONT_FACES``, ``FONT_FAMILY``): the same text then gives the same SVG on
+every host. Only a character that font lacks, such as a CJK one or an emoji, is still the host's.
 """
 from __future__ import annotations
 
@@ -91,22 +95,94 @@ def _plantuml_drawn_error(svg: str) -> DiagramError | None:
                         "Correct the diagram as PlantUML's message says", int(match[1]))
 
 
+_FONT_PACKAGE = "@fontsource/arimo"
+FONT_FACES = {
+    f"/arimo/{path}": f"{_FONT_PACKAGE}/{path}"
+    for path in [
+        *(f"{face}.css" for face in ("400", "400-italic", "700", "700-italic")),
+        *(f"files/arimo-{script}-{weight}-{style}.woff2"
+          for script in ("cyrillic", "cyrillic-ext", "greek", "greek-ext", "hebrew", "latin", "latin-ext", "vietnamese")
+          for weight in (400, 700) for style in ("normal", "italic")),
+    ]
+}
+"""The font Mermaid measures, Arimo: its stylesheets, which name each face's characters, and its files."""
+FONT_FAMILY = "Arimo, Arial, Helvetica, Liberation Sans, sans-serif"
+"""The font a Mermaid SVG names. Arimo has the letter widths of Arial, Helvetica and Liberation Sans, so a
+reader's browser, which has one of these, draws the text as wide as it was measured, and no SVG carries a font."""
 _MERMAID_TYPES = ["sequence", "gantt", "journey", "class", "state", "er", "pie", "quadrantChart", "xyChart",
                   "requirement", "mindmap", "timeline", "gitGraph", "c4", "sankey", "packet", "block",
                   "architecture", "radar", "kanban", "treemap"]
 """Mermaid's diagram types besides the flowchart, each of whose configuration takes useMaxWidth."""
 
 
+_MERMAID_PAGE = """
+globalThis.obsMermaid = (() => {
+  const family = %(family)s;
+  // The host fonts Mermaid itself names while it draws, some whatever its configuration says; a font
+  // the author's diagram names stays.
+  const own = new Set(['sans-serif', '"Open Sans", sans-serif', '"trebuchet ms", verdana, arial, sans-serif',
+                       '"trebuchet ms", verdana, arial, sans-serif;']);
+  const stylesheet = href => new Promise((loaded, failed) => document.head.append(
+    Object.assign(document.createElement('link'), {rel: 'stylesheet', href, onload: loaded, onerror: failed})));
+  // Letters measured at their true width, which a host's text rendering may round.
+  const precise = Object.assign(document.createElement('style'), {textContent: '* { text-rendering: geometricPrecision }'});
+
+  // Runs draw with the shipped font in place of Mermaid's own ones and with the same random numbers each
+  // time (its hand-drawn lines and commit ids take them); the page is as before for the other renderer.
+  async function steady(draw) {
+    const setters = [[Element.prototype, 'setAttribute'], [CSSStyleDeclaration.prototype, 'setProperty']]
+      .map(([owner, method]) => [owner, method, owner[method]]);
+    const random = Math.random;
+    let state = 1;
+    Math.random = () => (state = state * 48271 %% 2147483647) / 2147483647;
+    for (const [owner, method, set] of setters)
+      owner[method] = function (name, value, ...rest) {
+        return set.call(this, name, name === 'font-family' && own.has(value) ? family : value, ...rest);
+      };
+    document.head.append(precise);
+    try {
+      return await draw();
+    } finally {
+      precise.remove();
+      Math.random = random;
+      for (const [owner, method, set] of setters) owner[method] = set;
+    }
+  }
+
+  return {
+    async load() {
+      await Promise.all(%(stylesheets)s.map(stylesheet));
+      // Every face, so no diagram is measured before its font is there.
+      await Promise.all([...document.fonts].map(face => face.load()));
+      // Plain SVG text, no HTML labels, so the drawing shows the same as an image and in print;
+      // each diagram type at its own size, not stretched to its container.
+      mermaid.initialize({
+        startOnLoad: false, securityLevel: 'strict', htmlLabels: false, deterministicIds: true,
+        fontFamily: family, themeVariables: {fontFamily: family},
+        ...Object.fromEntries(%(types)s.map(type => [type, {useMaxWidth: false}])),
+        flowchart: {htmlLabels: false, useMaxWidth: false},
+      });
+    },
+    async draw([name, text]) {
+      const {svg} = await steady(() => mermaid.render(name, text));
+      // An icon's ids hold the time the page started and a count over all diagrams.
+      const icons = new Map();
+      return svg.replace(/IconifyId\\w+/g, id =>
+        icons.get(id) ?? icons.set(id, `${name}-icon-${icons.size}`).get(id));
+    },
+  };
+})();
+""" % {"family": json.dumps(FONT_FAMILY), "types": json.dumps(_MERMAID_TYPES),
+       "stylesheets": json.dumps([path for path in FONT_FACES if path.endswith(".css")])}
+"""The page's JavaScript that makes Mermaid draw the same SVG on every host: ``obsMermaid.load`` and ``.draw``."""
+
+
 RENDERERS: dict[str, Renderer] = {
     "mermaid": Renderer(
-        files={"/mermaid.js": "mermaid/dist/mermaid.min.js"},
+        files={"/mermaid.js": "mermaid/dist/mermaid.min.js", **FONT_FACES},
         scripts=("/mermaid.js",),
-        # Plain SVG text, no HTML labels, so the drawing shows the same as an image and in print;
-        # each diagram type at its own size, not stretched to its container.
-        load="mermaid.initialize({startOnLoad: false, securityLevel: 'strict', htmlLabels: false,"
-             " deterministicIds: true, ...Object.fromEntries(" + json.dumps(_MERMAID_TYPES)
-             + ".map(type => [type, {useMaxWidth: false}])), flowchart: {htmlLabels: false, useMaxWidth: false}})",
-        draw="async ([name, text]) => (await mermaid.render(name, text)).svg",
+        load="(() => {" + _MERMAID_PAGE + "return obsMermaid.load(); })()",
+        draw="input => obsMermaid.draw(input)",
         failed=_mermaid_error,
     ),
     "plantuml": Renderer(
@@ -226,7 +302,7 @@ def _page(state: dict[str, object], kind: str):
             if url.startswith(ORIGIN + "/") and path == "/":
                 route.fulfill(body="<!doctype html><meta charset=utf-8><body>", content_type="text/html")
             elif url.startswith(ORIGIN + "/") and path in served:
-                route.fulfill(body=served[path].read_bytes(), content_type="text/javascript")
+                route.fulfill(body=served[path].read_bytes(), content_type=_CONTENT_TYPES[Path(path).suffix])
             else:
                 route.abort()
 
@@ -241,6 +317,9 @@ def _page(state: dict[str, object], kind: str):
         page.evaluate(f"async () => {{ await {renderer.load}; }}")
         state["loaded"].add(kind)
     return page
+
+
+_CONTENT_TYPES = {".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}
 
 
 XLINK = "http://www.w3.org/1999/xlink"

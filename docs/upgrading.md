@@ -98,3 +98,13 @@ these sections in order. Check: `uv run --no-project python <se>/scripts/se_modu
 - **Steps:** on a machine whose obs clone has a remote on such a host, sign that host's login in
   (`gh auth login --hostname <host>`).
 - **Check:** `uv run --project <obs> obs-components 2>&1 | grep -c 'cannot list owner'` prints `0`.
+
+## obs 10.7
+
+### A Mermaid drawing no longer depends on the build machine's fonts
+
+- **Change:** the core measures a Mermaid diagram in Arimo, a font it ships, and its SVG names that
+  font: the same text gives the same SVG on every host. Its size differs from an earlier obs's.
+- **Steps:** regenerate each Document or page with a Mermaid diagram the project commits as a
+  recorded output, once, on any host.
+- **Check:** `git grep -lE 'trebuchet ms.{0,3},verdana' -- '*.json' '*.html'` prints nothing.

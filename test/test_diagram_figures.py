@@ -120,6 +120,64 @@ def test_the_same_diagram_inline_and_from_a_file_gives_identical_svg(figures) ->
     assert diagram.render.__wrapped__("plantuml", SEQUENCE) == sequence_file["children"][0]["attrs"]["svg"]
 
 
+# One diagram for each way Mermaid takes a host's font or a random number: the configured font, fonts of
+# its own (sequence, gantt, C4), hand-drawn lines (class), commit ids (gitGraph) and icon ids (architecture).
+HOST_DEPENDENT = {
+    "flowchart": FLOW,
+    "sequence": "sequenceDiagram\n  participant A as Alice\n  A->>Bob: Hello, a long message\n  Note over A,Bob: a note\n",
+    "gantt": "gantt\n  title A plan\n  dateFormat YYYY-MM-DD\n  section One\n  First :a1, 2024-01-01, 30d\n",
+    "c4": 'C4Context\n  Person(a, "Customer", "A customer")\n  System_Ext(b, "Mail", "The mail system")\n  Rel(a, b, "Uses")\n',
+    "class": "classDiagram\n  class Animal {\n    +String name\n  }\n  Animal <|-- Dog : inherits\n",
+    "gitGraph": "gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop\n",
+    "architecture": "architecture-beta\n  group api(cloud)[API]\n  service db(database)[Database] in api\n",
+}
+
+
+# Their drawings' sizes (viewBox), measured on Linux: the suite holds every host it runs on to them. A new
+# Mermaid or font version may change them; then they are measured again.
+SIZES = {
+    "flowchart": "0 0 128.90625 278",
+    "sequence": "-50 -10 478 262",
+    "gantt": "0 0 1264 124",
+    "c4": "0 -10 832 447.9464111328125",
+    "class": "0 0 162.3828125 270",
+    "gitGraph": "-117.1484375 -20.5 275.1484375 173.77691650390625",
+    "architecture": "-82.5 -65.5 245 262",
+}
+
+
+def test_a_mermaid_diagram_has_the_same_size_on_every_host(figures) -> None:
+    assert {kind: _svg({"attrs": {"svg": diagram.render("mermaid", text)}}).get("viewBox")
+            for kind, text in HOST_DEPENDENT.items()} == SIZES
+
+
+def test_a_mermaid_diagram_is_the_same_svg_where_the_hosts_fonts_are_gone(figures, tmp_path, monkeypatch) -> None:
+    """Drawn in a second browser that finds no font of the host and draws the diagrams in another order:
+    Mermaid measures the font the core ships. (Chromium on Linux takes its fonts from fontconfig's file; on
+    another platform the second browser keeps the host's fonts, and the test holds only the repetition.)"""
+    here = {kind: diagram.render.__wrapped__("mermaid", text) for kind, text in HOST_DEPENDENT.items()}
+    configuration = tmp_path / "fonts.conf"
+    configuration.write_text(f"<fontconfig><cachedir>{tmp_path / 'cache'}</cachedir></fontconfig>", encoding="utf-8")
+    monkeypatch.setenv("FONTCONFIG_FILE", str(configuration))
+    session = diagram._Session()
+    monkeypatch.setattr(diagram, "_SESSION", session)
+    try:
+        there = {kind: diagram.render.__wrapped__("mermaid", text) for kind, text in reversed(HOST_DEPENDENT.items())}
+    finally:
+        session.close()
+
+    assert [kind for kind in here if here[kind] != there[kind]] == []
+
+
+def test_a_mermaid_svg_names_the_shipped_font_first_and_keeps_a_font_the_diagram_names(figures) -> None:
+    drawn = diagram.render("mermaid", FLOW)
+    named = diagram.render("mermaid", FLOW + "  style Done font-family:Courier New\n")
+
+    assert "font-family:" + diagram.FONT_FAMILY.replace(", ", ",") in drawn
+    assert "trebuchet" not in drawn
+    assert "Courier New" in named
+
+
 def _error(tmp_path: Path, chapter: str, files: dict[str, str] | None = None) -> str:
     with pytest.raises(DocumentError) as raised:
         build_document(_vault(tmp_path, chapter, files), capability_reference())

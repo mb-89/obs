@@ -35,7 +35,7 @@ def test_the_build_packages_every_served_renderer_file_and_each_npm_package_lice
     files = hook.diagram_files(ROOT)
 
     assert {file for renderer in RENDERERS.values() for file in renderer.files.values()} < set(files)
-    assert {"mermaid/LICENSE", "@plantuml/core/LICENSE"} < set(files)
+    assert {"mermaid/LICENSE", "@plantuml/core/LICENSE", "@fontsource/arimo/LICENSE"} < set(files)
 
 
 def test_a_build_without_npm_names_the_lockfile_and_the_remedy(hook, monkeypatch, tmp_path) -> None:
@@ -78,7 +78,7 @@ def test_the_build_fetches_only_the_pinned_tarballs_of_the_served_packages(hook,
     assert len(commands) == 1
     assert commands[0][:2] == ["/fake/bin/npm", "pack"]
     assert sorted(argument for argument in commands[0] if "@" in argument[1:]) == sorted(
-        f"{name}@{lock[f'node_modules/{name}']['version']}" for name in ("@plantuml/core", "mermaid"))
+        f"{name}@{lock[f'node_modules/{name}']['version']}" for name in ("@fontsource/arimo", "@plantuml/core", "mermaid"))
 
 
 def test_a_tarball_that_is_not_the_pinned_one_names_its_integrity(hook, monkeypatch) -> None:
@@ -97,7 +97,8 @@ def test_a_tarball_that_is_not_the_pinned_one_names_its_integrity(hook, monkeypa
         hook.build_diagrams(ROOT, run=npm)
 
     assert failure.value.source == LOCKFILE
-    assert failure.value.field in {"packages.node_modules/@plantuml/core.integrity",
+    assert failure.value.field in {"packages.node_modules/@fontsource/arimo.integrity",
+                                   "packages.node_modules/@plantuml/core.integrity",
                                    "packages.node_modules/mermaid.integrity"}
 
 
