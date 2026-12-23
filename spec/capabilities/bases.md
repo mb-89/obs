@@ -56,7 +56,7 @@ this rule set differs, a good system comes before full compatibility, and the ru
 
   The table is generated and committed: `python -m obs.case_folding` writes it from Unicode's
   file, committed at `data/data_input/CaseFolding.txt`, whose first line names its version, and
-  `generated.yaml` declares it.
+  `.gitattributes` marks it.
 
   Obsidian compares text case-sensitively; this rule set does not, because a reader selects
   by meaning, not by spelling. A query condition asks for the exact case with its flag

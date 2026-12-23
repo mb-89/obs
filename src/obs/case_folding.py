@@ -6,8 +6,7 @@ It writes the table from Unicode's `CaseFolding.txt`, committed at `data/data_in
 every code point with a full folding (statuses C and F, without the Turkic T and the simple S
 mappings) and the text it folds to, at the Unicode version the file's first line names.
 capabilities/bases#Comparisons owns the rule the table holds. The table is JSON, which has no
-comments, so `.gitattributes` marks it as this generator's output and `generated.yaml` declares it
-(se's guidance note generated-files-are-marked).
+comments, so `.gitattributes` marks it as this generator's output.
 
 `python -m obs.case_folding` writes the table; `--check` writes nothing and fails where the committed
 table is not what a fresh run writes, byte for byte. Exit code 0 written or current, 1 stale.

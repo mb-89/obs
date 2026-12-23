@@ -100,13 +100,10 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   browser session from a session fixture (`diagram_session`) that every test of the diagram
   group uses.
 
-  se's spawn guard holds this rule in a run that has se's scripts on its Python path:
-  `test/conftest.py` registers it, and it fails a test that starts a process outside a door's
-  contract or an entry point's test.
-
-  A `door` mark is the guard's `contract: <name>`, so one mark names the door for both. The guard
-  runs at its level `error`, with no baseline. obs keeps no copy of it, and CI, which runs no se,
-  runs the suite without it.
+  The spawn guard (`test/spawns.py`) holds this rule in every run: it fails a test that starts a
+  process outside a door's contract or an entry point's test, with no baseline, and a run's
+  summary names how many processes its tests started. A `door` mark is the guard's `contract:
+  <name>`, so one mark names the door for both.
 
   No test waits for time to pass: a fake reaches a cap or a timeout at once, and a real
   process is waited on for what it says or for its end. The one exception is the test whose

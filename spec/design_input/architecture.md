@@ -82,9 +82,8 @@ there.
 `test/structure/test_architecture.py` refuses a runnable script anywhere else under `test/` that no
 other file of the tests names.
 
-The repository tracks no file over se's size bound (se's repository hygiene rule,
-`tests/test_repository.py`, whose `MAX_BYTES` owns the bound) unless the allow list in
-`test/structure/test_repository.py` names it with its reason.
+The repository tracks no file over a size bound, `MAX_BYTES` in
+`test/structure/test_repository.py`, unless the allow list there names it with its reason.
 
 Only a vendored library may be on that list, and only one that a vendor manifest, `vendor.json`
 at the repository's root, pins by version and hash. The tests check the file against that pin, so
@@ -92,8 +91,7 @@ an entry covers neither another large file nor a changed library.
 
 ## Release proof
 
-A release of the core proves before its tag that it breaks nothing it does not say it breaks, as
-SE decided for every component (SE's issue 1801). `.github/workflows/release-tag.yml` runs the
+A release of the core proves before its tag that it breaks nothing it does not say it breaks. `.github/workflows/release-tag.yml` runs the
 proof, the job `proof`, and tags only once it passes; `src/obs/release_proof.py` owns the rules.
 
 - **The surface** is what a consumer of the core calls: each public name of a public module of
@@ -107,9 +105,8 @@ proof, the job `proof`, and tags only once it passes; `src/obs/release_proof.py`
 - **Refused**: a removed entry or a changed signature (a parameter removed, renamed or moved, or a
   new one without a default) where the kind is not major, and a removed entry the last release did
   not mark deprecated, whatever the kind. A new entry or a new parameter with a default is no break.
-- **The consumers**: SE's suite runs against the candidate in SE's checkout at its newest release,
-  as SE's `se_modules.py candidate obs <commit>`; a red suite refuses a release that is not major.
-  A major one is tagged and its red consumer is named in the job's log, for SE's migration issue.
+- **The consumers** are not run: an adapter pins the release of the core it is built against and
+  tests a newer one when it moves its pin.
 
 ## Core attachment metadata
 

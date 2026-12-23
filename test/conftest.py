@@ -1,4 +1,3 @@
-import importlib.util
 import itertools
 import json
 import os
@@ -21,17 +20,8 @@ import tiers
 network_guard.install()
 
 # pytester runs a planted suite in-process (quality.md, Testing boundaries).
-pytest_plugins = ["pytester"]
-
-
-def pytest_addoption(parser, pluginmanager):
-    """se's spawn guard judges every test of a run that has se's scripts on its Python path: it fails a
-    test that starts a process outside a door's contract or a script's one entry-point test
-    (quality.md, Testing boundaries)."""
-    if importlib.util.find_spec("spawn_guard") is not None:
-        import spawn_guard
-
-        spawn_guard.register(pluginmanager)
+# spawns fails a test that starts a process outside a door's contract or an entry point's test.
+pytest_plugins = ["pytester", "spawns"]
 
 
 _MACHINE_FOLDERS = itertools.count()
