@@ -38,6 +38,18 @@ jobs:
         with:
           name: junit-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/junit
+  # The complete suite on Windows, whole: a checkout and the tests behave there as on Linux.
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: uv run --upgrade python test/suite.py --setup
+      - run: uv run python test/suite.py
   # The README's one command, obs's showcase (se's guidance note readme-is-one-page), on this fresh
   # runner as a person runs it: the README's first code block, its clone address this repository's
   # and its branch the pushed one. It fails when anything is broken.

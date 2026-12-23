@@ -727,7 +727,7 @@ def test_an_invalid_document_is_refused_before_the_adapter_runs(tmp_path) -> Non
 # warning on stderr, in the error form, naming the note below the vault root; it exits with EXIT.
 WARNING_ADAPTER = (
     "import sys; from pathlib import Path; root = sys.argv[sys.argv.index('--vault-root') + 1]; "
-    "print(f'Warning: {root}/chapter.md: figure.style: has the at-rule @import, which applies to the whole '"
+    "print(f'Warning: {(Path(root) / \"chapter.md\").as_posix()}: figure.style: has the at-rule @import, which applies to the whole '"
     "'page and cannot be kept inside the figure; it is dropped. Remove it from the figure.', file=sys.stderr); "
     "Path(sys.argv[2]).write_text('built', encoding='utf-8'); raise SystemExit({exit})"
 )

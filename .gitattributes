@@ -1,3 +1,7 @@
+# Every text file checks out with LF on every platform, as Git stores it; cmd.exe reads its scripts with CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
 *.sh text eol=lf
 RUNME.conf text eol=lf
 # Generated files in formats without comments, marked here instead of in a first line (se's guidance
