@@ -3,8 +3,7 @@
 Reader: whoever changes the case-folding table, its generator obs.case_folding, or the Unicode
 version it is built from.
 
-capabilities/bases#Comparisons owns the rule the table holds; generated.yaml declares the generator
-and names this file as the test that reruns it.
+capabilities/bases#Comparisons owns the rule the table holds.
 """
 from pathlib import Path
 

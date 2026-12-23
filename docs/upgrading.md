@@ -1,8 +1,7 @@
 # obs: Upgrading
 
 One section per breaking release, headed `## obs <major>`, each change with its steps and its
-check, in the shape of SE's upgrade guides (SE's `docs/upgrading.md` "How the guide is kept"). A
-minor whose consumers must act may add its own section (`obs 10.2`). The landing that makes a
+check. A minor whose consumers must act may add its own section (`obs 10.2`). The landing that makes a
 breaking change adds it, as [AGENTS.md "Releases"](../AGENTS.md#releases) says.
 
 Placeholders, used throughout:

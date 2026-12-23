@@ -161,6 +161,7 @@ def _drawn_in_a_fresh_session(monkeypatch) -> dict[str, str]:
             session.close()
 
 
+@pytest.mark.spawns("contract: the diagram browser")
 def test_a_mermaid_diagram_is_the_same_svg_where_the_hosts_fonts_are_gone(figures, tmp_path, monkeypatch) -> None:
     """Two fresh sessions, as two builds of one vault, the second in a browser that finds only the host's
     monospace font whatever it asks for: Mermaid measures the font the core ships. (Chromium on Linux takes

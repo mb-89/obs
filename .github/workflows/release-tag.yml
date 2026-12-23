@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   # The release proof before the tag (spec/design_input/architecture.md "Release proof"): the core's
-  # surface against the last release, then SE's suite with the candidate in SE's checkout. A push
-  # that states no new version has nothing to prove, and `release` tags nothing for it.
+  # surface against the last release. A push that states no new version has nothing to prove, and
+  # `release` tags nothing for it.
   proof:
     runs-on: ubuntu-26.04
     permissions:
@@ -39,45 +39,6 @@ jobs:
       - name: The surface against the last release
         if: steps.kind.outputs.kind != 'none'
         run: python3 src/obs/release_proof.py check --base "${{ steps.kind.outputs.base }}"
-      - name: Clone SE at its newest release
-        if: steps.kind.outputs.kind != 'none'
-        env:
-          SE: ${{ runner.temp }}/se
-          # SE beside obs on its host, as in test.yml, so no line names an owner.
-          SE_URL: ${{ github.server_url }}/${{ github.repository_owner }}/SE.git
-        run: |
-          git clone --quiet "$SE_URL" "$SE"
-          tag=$(git -C "$SE" tag --list 'v*.*.*' --sort=-v:refname | head -n 1)
-          git -C "$SE" checkout --quiet "$tag"
-          echo "release-proof: consumer SE at $tag"
-      - uses: actions/setup-go@v6
-        if: steps.kind.outputs.kind != 'none'
-        with:
-          go-version-file: ${{ runner.temp }}/se/components/go.mod
-      - uses: astral-sh/setup-uv@v7
-        if: steps.kind.outputs.kind != 'none'
-      # SE's own command for a candidate (SE's docs/modules.md "Candidates before the tag"): its
-      # suite with obs at this commit, obs placed back at SE's lock afterwards. A red suite refuses a
-      # release that is not major; a major one is tagged and the red consumer named.
-      - name: SE's suite with the candidate
-        if: steps.kind.outputs.kind != 'none'
-        working-directory: ${{ runner.temp }}/se
-        env:
-          KIND: ${{ steps.kind.outputs.kind }}
-          # SE's suite installs components from GitHub; the token keeps it off the shared runner's
-          # unauthenticated rate limit (obs-components reads GH_TOKEN).
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          setup=$(python3 -c 'import shlex, tomllib; print(shlex.join(tomllib.load(open("se.toml", "rb")).get("tests", {}).get("setup", [])))')
-          if [ -n "$setup" ]; then eval "$setup"; fi
-          if uv run python scripts/se_modules.py candidate obs "$GITHUB_SHA"; then
-            exit 0
-          elif [ "$KIND" = major ]; then
-            echo "::warning::release-proof: SE's suite fails with obs at $GITHUB_SHA; the major release is tagged, and SE needs a migration issue"
-          else
-            echo "::error::release-proof: SE's suite fails with obs at $GITHUB_SHA, and a $KIND release may not break a consumer"
-            exit 1
-          fi
   release:
     needs: proof
     uses: ./.github/workflows/release.yml

@@ -1,10 +1,8 @@
-"""se's repository size rule on obs's tree, with obs's allow list.
+"""The repository's rules on its own tree: the size bound with its allow list, lock files, line ends, workflows.
 
 Reader: whoever tracks a large file or changes the allow list.
 
-architecture.md, Repository layout, owns the rule as obs applies it. se's `tests/test_repository.py`
-owns the rule itself and its bound, `MAX_BYTES`, and checks only se's own tree; obs applies it
-here. Only a vendored library its part's vendor manifest pins may be on the allow list, and that
+architecture.md, Repository layout, owns the size rule, whose bound is `MAX_BYTES`. Only a vendored library its part's vendor manifest pins may be on the allow list, and that
 part's tests check the file against the pin.
 """
 from __future__ import annotations
@@ -15,8 +13,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-# se's bound, `MAX_BYTES` in se's tests/test_repository.py: the most bytes a tracked file holds
-# outside LARGE_ALLOWED.
+# The most bytes a tracked file holds outside LARGE_ALLOWED.
 MAX_BYTES = 200_000
 VENDOR_MANIFEST = "vendor.json"
 
