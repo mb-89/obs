@@ -270,25 +270,21 @@ definitions alike. Keeping the same fact in two places is an anti-pattern (user,
   same commit's time differs by tens of seconds from one runner to the next, as above, so a
   slow runner would block a landing the suite itself does not deserve.
 
-  obs declares this as `[tests] over_limit = "warn"` in `se.toml`, which se's
-  Test budget section in its README owns: an overrun
-  warns instead of failing. `test/suite.py` names the runner's CPUs and says in each job's log,
+  So an overrun warns instead of failing. `test/suite.py` names the runner's CPUs and says in each job's log,
   as a warning annotation, when its run is past the limit.
 
   The suite runs in CI's shard jobs, each `test/suite.py --shard`, side by side; `check` passes
-  when every shard passed. CI runs obs's own suite and no se.
+  when every shard passed and so did the job `windows`, which runs the whole suite once on Windows.
+  CI runs obs's own suite and no se.
 
-  obs declares the shards as `[tests] shards` in `se.toml`, the number of the shard jobs in
-  `.github/workflows/test.yml`. The target and the limit are then each shard's, and se's gate
-  judges a run of the whole suite, such as a local one, against that many times each.
+  obs declares the shards as `obs.tests.shards` in `se.yaml`, the number of the shard jobs in
+  `.github/workflows/test.yml`. The target and the limit are then each shard's: `test/suite.py`
+  judges a whole run, such as a local one, against that many times each, naming the scaled
+  numbers, and a shard's run (`--shard`) against one shard's.
 
-  `test/suite.py` judges its own run the same way: a whole run against that many times each,
-  naming the scaled numbers as se's gate prints them, and a shard's run (`--shard`) against one
-  shard's.
-
-  Each package adds tests, so the suite creeps towards its limit. Its target, `[tests]
-  target_seconds` in `se.toml`, stands 20 s under the limit: past it, se's gate warns, and
-  `test/suite.py` says so too, locally and as a warning annotation in CI, naming the run's slowest
+  Each package adds tests, so the suite creeps towards its limit. Its target,
+  `obs.tests.target_seconds` in `se.yaml`, stands 20 s under the limit: past it, `test/suite.py`
+  says so, locally and as a warning annotation in CI, naming the run's slowest
   tests, so the margin is won back before a slow host meets the limit.
 - The adapter's chapter sweep (`test/chapter_sweep.py`) is the one browser check that does not
   lease the pool's pages. It opens every chapter of an artifact and scrolls it, a step where a

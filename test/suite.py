@@ -3,7 +3,7 @@
 Reader: whoever runs or changes the complete suite, and CI.
 
 It runs every test of the core except the external tier's, which needs
-hand-supplied inputs (test/tiers.py). Its time budget is `[tests]` in `se.toml`.
+hand-supplied inputs (test/tiers.py). Its time budget is `obs.tests` in `se.yaml`.
 
 Each part tests only itself, with its own `pyproject.toml` settings and `conftest.py`, so each
 runs as its own pytest process from its own folder, its tests spread over one worker process
@@ -19,8 +19,8 @@ folder at the end. `--shard i/n` runs the i-th of n shards of every part, so CI 
 suite over n jobs: each part keeps that shard of its xdist groups, dealt by their committed
 weights (keep_shard), and a shard's run
 is checked against the tiers' caps but not recorded. It names its host (its CPU count and model) as it starts, and where the parts
-took longer than `[tests] target_seconds` or `limit_seconds`, a whole run `[tests] shards` times
-each as se's gate judges it (budget), it says so as it ends, naming the numbers it judged by and the
+took longer than the budget's `target_seconds` or `limit_seconds`, a whole run `shards` times
+each (budget), it says so as it ends, naming the numbers it judged by and the
 SLOWEST_NAMED slowest tests of the parts' reports (slowest_tests), on GitHub Actions also as a
 warning annotation; it does not fail on that (quality.md, Testing boundaries). As it ends it also
 records in its summary, never as a warning, each test far slower than its tier's typical time
@@ -46,7 +46,7 @@ today); the core's diagram renderers are built into its package by its build (ha
 adapter's browser tests run on Playwright's headless shell (HEADLESS_SHELL), which an adapter's
 repository sets up with this command in the core's checkout it tests against. `--setup`, its only argument then, installs the packages, and the shell with
 Playwright (BROWSER_INSTALL) where Playwright's browsers folder (PLAYWRIGHT_BROWSERS_PATH, else
-Playwright's default) lacks the revision the installed Playwright pins (playwright_pins()), so a machine that has it downloads nothing; it runs no part; se.toml's `[tests] setup` runs it before the suite, timed apart from the budget.
+Playwright's default) lacks the revision the installed Playwright pins (playwright_pins()), so a machine that has it downloads nothing; it runs no part and is timed apart from the budget.
 A package is installed with `npm ci` when its `node_modules` is missing or was installed from
 another lockfile: after each install the lockfile's SHA-256 is stored in `node_modules/` as
 `.obs-installed-lockfile`, so a warm checkout installs nothing. A failed install names the
@@ -107,8 +107,7 @@ NODE_PACKAGES = [part / "test" / "browser" for part in PARTS
 # every other part runs one per CPU (part_command). Two per CPU fill it a little more, but stretch a
 # single CPU-bound test past its tier's cap (test/bounds.py) while both parts run.
 BROWSER_WORKERS_PER_CPU = 1.5
-# The run's cap, in seconds: past any run that ends ([tests] limit_seconds times shards in
-# se.toml, budget) and past every test's timeout (test/bounds.py), so a hanging test fails by its
+# The run's cap, in seconds: past any run that ends (limit_seconds times shards, budget) and past every test's timeout (test/bounds.py), so a hanging test fails by its
 # own timeout first.
 CAP_SECONDS = 300
 # At the cap, how long a part's pytest has, once interrupted, to end its session (its JUnit report and
@@ -780,15 +779,15 @@ def setup(arguments: list[str], clock) -> int:
 
 
 def tests_settings() -> dict:
-    """se.toml's `[tests]`, which owns the suite's time budget."""
-    import tomllib
+    """`obs.tests` of se.yaml, which owns the suite's time budget."""
+    import yaml
 
-    return tomllib.loads((ROOT / "se.toml").read_text(encoding="utf-8"))["tests"]
+    return yaml.safe_load((ROOT / "se.yaml").read_text(encoding="utf-8"))["obs"]["tests"]
 
 
 class Budget(NamedTuple):
     """The target and the limit a run is judged against, in seconds, and, where they are scaled by
-    the shards, their timing as se's gate prints it; None where they are one shard's."""
+    the shards, their timing; None where they are one shard's."""
 
     target: float
     limit: float
@@ -796,9 +795,9 @@ class Budget(NamedTuple):
 
 
 def budget(tests: dict, sharded: bool) -> Budget:
-    """The budget of a run from se.toml's `[tests]` ``tests``. Its `target_seconds` and
+    """The budget of a run from `obs.tests` of se.yaml, ``tests``. Its `target_seconds` and
     `limit_seconds` are each shard's: a shard's run (``sharded``) is judged against them, and a
-    whole run, as se's gate judges it, against `shards` times each (default 1)."""
+    whole run against `shards` times each (default 1)."""
     shards = 1 if sharded else tests.get("shards", 1)
     target, limit = tests["target_seconds"] * shards, tests["limit_seconds"] * shards
     timing = (f"target {target:g} s, limit {limit:g} s, {shards} shards of {tests['limit_seconds']:g} s"
@@ -854,8 +853,8 @@ def overrun(seconds: float, judged: Budget, environment, slowest: list[str]) -> 
     if seconds <= judged.target:
         return []
     over, bound = ("limit", judged.limit) if seconds > judged.limit else ("target", judged.target)
-    owner = (f"[tests] {over}_seconds in se.toml" if judged.timing is None
-             else f"[tests] {over}_seconds times shards in se.toml: {judged.timing}")
+    owner = (f"obs.tests.{over}_seconds in se.yaml" if judged.timing is None
+             else f"obs.tests.{over}_seconds times shards in se.yaml: {judged.timing}")
     line = f"test/suite.py: the parts took {seconds:.1f} s, over the suite's {bound:g} s {over} ({owner})"
     if slowest:
         line += f"; its {len(slowest)} slowest tests:"
@@ -890,7 +889,7 @@ def main(arguments: list[str], clock=time.monotonic) -> int:
     if missing:
         lockfiles = ", ".join(str(package / "package-lock.json") for package in missing)
         print(f"test/suite.py: Node test packages are not installed from their lockfiles {lockfiles}; "
-              f"no part ran. Run the setup first: `{SETUP_COMMAND}` ([tests] setup in se.toml).",
+              f"no part ran. Run the setup first: `{SETUP_COMMAND}`.",
               file=sys.stderr)
         return 1
     started = clock()

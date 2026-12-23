@@ -1,8 +1,8 @@
 name: test
 
 # obs's CI: obs's own complete suite (test/suite.py) on every pull request and push, in two shards
-# side by side. The job `check` is the required check a landing waits for by that name (se.toml
-# [integrate]); it passes only when every shard and the Windows run passed. It runs no se.
+# side by side. The job `check` is the required check a landing waits for by that name; it
+# passes only when every shard and the Windows run passed. It runs no se.
 on:
   push:
   pull_request:

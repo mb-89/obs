@@ -10,7 +10,7 @@ never written back into the source vault.
 
 ## Goals
 
-- Run from a bare Windows or Unix-like machine through `RUNME.ps1` or `RUNME.sh`.
+- Run from a bare Windows or Unix-like machine through `RUNME.cmd`.
 - Accept this design manifest or a manifest in another vault through the same interface.
 - Keep all artifact data inside the artifact so it can be sent by email and opened on another
   machine without access to the source vault.

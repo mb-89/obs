@@ -24,8 +24,7 @@ that flow, obs work follows this order:
 This repository must remain publishable. The shared
 [Public safety](../se/AGENTS.md#public-safety) policy from `se` applies. Install its local Git
 hooks with `setup.ps1 -Repo <repository>`. Push only with se's `work_tickets.py push`, which runs
-the public check first, as `public_check` in `se.toml` sets; se's
-[Project settings](../se/README.md#project-settings) own that setting.
+the public check first.
 obs's local terms live in `.public-check.local` at the repository root, untracked and ignored;
 se's [README](../se/README.md) leads to the rules for its entries.
 Do not copy the shared process guidance into this repository. obs lands on `main` through pull
@@ -54,7 +53,7 @@ on a fresh runner.
 - Do not add compatibility aliases, shims, or fallbacks unless explicitly requested.
 - A test matches an input error by its field path and owner reference, not by its wording; this
   holds for the core and every adapter alike.
-- Commits carry the project identity from `se.toml`; se sets it as its
+- Commits carry the project identity, `obs.identity` of `se.yaml`; se sets it as its
   [Project settings](../se/README.md#project-settings) say. Do not set it by hand.
 
 ## Releases
@@ -85,8 +84,7 @@ uv run pytest
 ```
 
 `uv run pytest` runs the core's suite; the complete suite is `uv run python test/suite.py` (its
-docstring is its reference); its time budget is `[tests]` in `se.toml`, which se's
-`work_tickets.py suite` measures.
+docstring is its reference); its time budget is `obs.tests` of `se.yaml`, obs's one settings file.
 
 A build with `--adapter obs-html` needs the component installed first: `uv run obs-components
 install obs-html` ([Choosing](spec/design_input/components.md#choosing)).

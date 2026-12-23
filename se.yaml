@@ -1,0 +1,17 @@
+# obs's one settings file. RUNME.cmd reads the section runme: (its head says how); the section obs: is obs's own.
+runme:
+  need: git uv npm
+  run: uv run --project $here obs-document
+
+obs:
+  # The release this tree is: a push to main tags it (.github/workflows/release.yml).
+  version: 10.6.3
+  # The name and address every commit carries (AGENTS.md, Invariants).
+  identity: mb <mb>
+  # The complete suite's time budget (test/suite.py). The target and the limit are each shard's, and a whole run is
+  # judged against `shards` times each; shards is the number of the shard jobs in .github/workflows/test.yml.
+  # A run past them warns: spec/design_input/quality.md, Testing boundaries, says why.
+  tests:
+    target_seconds: 100
+    limit_seconds: 120
+    shards: 2

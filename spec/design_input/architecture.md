@@ -102,7 +102,7 @@ proof, the job `proof`, and tags only once it passes; `src/obs/release_proof.py`
   options of the module its entry names. It is read from the code without running it.
 - **Deprecated**: a name whose docstring, or a command or option whose help, starts with
   "Deprecated" is marked so.
-- **The kind** is the one the release states: `se.toml`'s `[project] version` against the newest
+- **The kind** is the one the release states: `obs.version` of `se.yaml` against the newest
   release tag. A raised major is major; below 1.0.0 a raised minor is.
 - **Refused**: a removed entry or a changed signature (a parameter removed, renamed or moved, or a
   new one without a default) where the kind is not major, and a removed entry the last release did

@@ -108,3 +108,11 @@ these sections in order. Check: `uv run --no-project python <se>/scripts/se_modu
 - **Steps:** regenerate each Document or page with a Mermaid diagram the project commits as a
   recorded output, once, on any host.
 - **Check:** `git grep -lE 'trebuchet ms.{0,3},verdana' -- '*.json' '*.html'` prints nothing.
+
+### RUNME is one file, `RUNME.cmd`
+
+- **Change:** `RUNME.sh`, `RUNME.ps1`, `RUNME.conf` and `se.toml` are gone. `RUNME.cmd` starts obs on
+  every platform, and `se.yaml` is obs's one settings file.
+- **Steps:** replace `RUNME.sh` and `powershell -ExecutionPolicy Bypass -File RUNME.ps1` of obs by
+  `RUNME.cmd` in scripts, workflows and docs; a program starts it as `sh RUNME.cmd`.
+- **Check:** `git grep -nE 'obs/RUNME\.(sh|ps1)'` prints nothing.
