@@ -771,8 +771,8 @@ def test_several_documents_name_the_source_of_each_adapter_warning(tmp_path, mon
                  "--source", b, "--destination", "b.html"]) == 0
 
     assert [line.split(": figure.style: ")[0] for line in _figure_style_warnings(capsys)] == [
-        f"--source {a}: fixture: Warning: {Path(a).parent}/chapter.md",
-        f"--source {b}: fixture: Warning: {Path(b).parent}/chapter.md"]
+        f"--source {a}: fixture: Warning: {Path(a).with_name('chapter.md').as_posix()}",
+        f"--source {b}: fixture: Warning: {Path(b).with_name('chapter.md').as_posix()}"]
 
 
 def test_a_failing_adapter_s_stderr_is_only_in_the_failure(tmp_path, monkeypatch, capsys) -> None:
