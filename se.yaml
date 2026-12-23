@@ -1,6 +1,8 @@
 # obs's one settings file. RUNME.cmd reads the section runme: (its head says how); the section obs: is obs's own.
+# prepare: an install and an update build obs, so a version that does not build is refused there.
 runme:
   need: git uv npm
+  prepare: test -z "$RUNME_WORD" || uv sync --project $here
   run: uv run --project $here obs-document
 
 obs:

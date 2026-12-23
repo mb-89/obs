@@ -66,7 +66,8 @@ def test_a_relative_path_resolves_from_the_callers_folder(tmp_path: Path, monkey
 def test_se_yaml_is_the_one_settings_file_and_declares_what_obs_needs_and_its_command_line(tracked_files) -> None:
     settings = yaml.safe_load((ROOT / "se.yaml").read_text(encoding="utf-8"))
 
-    assert settings["runme"] == {"need": "git uv npm", "run": "uv run --project $here obs-document"}
+    assert settings["runme"] == {"need": "git uv npm", "prepare": 'test -z "$RUNME_WORD" || uv sync --project $here',
+                                 "run": "uv run --project $here obs-document"}
     # SE reads its own keys in this file; obs keeps its settings below its name, so no key is taken for one.
     assert set(settings) == {"runme", "obs"}
     assert not {"se.toml", "RUNME.conf", "RUNME.sh", "RUNME.ps1"} & set(tracked_files)
