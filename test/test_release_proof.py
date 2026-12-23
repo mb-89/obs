@@ -100,6 +100,17 @@ def test_a_new_name_or_a_new_parameter_with_a_default_is_no_break() -> None:
     assert _refused(head, "patch") == []
 
 
+def test_the_stated_version_is_the_one_yaml_reads_and_a_tag_names_its_own(tmp_path) -> None:
+    """The release workflow's bare Python has no YAML reader, so the version is read as a line of its section."""
+    import yaml
+
+    settings = (release_proof.ROOT / "se.yaml").read_text(encoding="utf-8")
+    assert release_proof._version(settings) == yaml.safe_load(settings)["obs"]["version"]
+    with pytest.raises(ValueError, match=r"se\.yaml: obs\.version"):
+        release_proof._version("runme:\n  version: 1.2.3\nobs:\n  identity: a\n")
+    assert release_proof._base_version(tmp_path, "v10.6.3") == "10.6.3"
+
+
 @pytest.mark.parametrize(("base", "version", "kind"), [
     ("10.4.0", "11.0.0", "major"), ("10.4.0", "10.5.0", "minor"), ("10.4.0", "10.4.1", "patch"),
     ("0.5.2", "0.6.0", "major"), ("0.5.2", "0.5.3", "patch"), ("10.4.0", "10.4.0", None),

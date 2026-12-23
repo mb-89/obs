@@ -1,4 +1,4 @@
-# On every push to the integration branch, main, release.yml tags the releases se.toml carries.
+# On every push to the integration branch, main, release.yml tags the releases se.yaml carries.
 name: release-tag
 
 on:

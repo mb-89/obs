@@ -104,18 +104,20 @@ so do `--wait` without `--serve`, `--timeout` without `--wait` and `--serve` wit
 
 ### Setup
 
-`RUNME.conf` at the repository root declares, once, what obs needs on a machine with only its
-package manager, Git, curl, uv and npm, each with the ways to install it, and obs's command line;
-the header of `RUNME.sh` owns its format.
+The section `runme:` of `se.yaml`, obs's one settings file, declares once what obs needs on a
+machine with only its package manager, Git, uv and npm, and obs's command line; the head of
+`RUNME.cmd` owns its format.
 
 npm is there because the core's first build fetches its diagram renderers with it. No browser is
 declared: a diagram or a PDF uses an installed Chrome, Edge or Chromium, and a build without one
 names the command that installs Playwright's.
 
-`RUNME.sh` and `RUNME.ps1` are se's generic pair, copied once from se and obs's own since. They install
-what `RUNME.conf` declares and the machine lacks, then hand every argument to `uv run
-obs-document` in the caller's folder. Neither has an option of its own: `--help` prints
-obs-document's help.
+`RUNME.cmd` is the generic start file of its own repository, `runme`, copied unchanged, one file for
+Windows, Linux and macOS; a new version of it is copied again. It installs what the section names
+and the machine lacks, then hands every argument to `uv run obs-document` in the caller's folder.
+
+Two first words are its own: `install` stops before obs starts, and `update` takes the clone's new
+version. Every other one is obs's: `--help` prints obs-document's help.
 
 ### Getting it running
 
@@ -127,17 +129,16 @@ Install Git with the package manager:
 - macOS: `brew install git`
 
 Clone `https://github.com/<owner>/<repository>`, then run RUNME in the clone. It installs what
-`RUNME.conf` declares and the machine lacks, then hands every argument to
-`obs-document`, so this prints obs-document's help:
+the machine lacks, then hands every argument to `obs-document`, so this prints obs-document's help:
 
 ```sh
-./RUNME.sh --help
+./RUNME.cmd --help
 ```
 
 On Windows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File RUNME.ps1 --help
+.\RUNME.cmd --help
 ```
 
 The README's one command runs these steps on one line, from the clone through RUNME to the

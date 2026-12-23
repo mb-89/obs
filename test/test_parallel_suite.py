@@ -437,7 +437,7 @@ def test_a_worker_or_a_run_without_a_report_writes_no_workers_property() -> None
     assert report.properties == []
 
 
-# A sharded budget as se.toml's [tests] declares it: each shard's target and limit, and the shards.
+# A sharded budget as se.yaml's obs.tests declares it: each shard's target and limit, and the shards.
 SHARDED = {"target_seconds": 100, "limit_seconds": 120, "shards": 2}
 # A budget of one shard: a whole run is judged against it as it stands.
 UNSHARDED = {"target_seconds": 100, "limit_seconds": 120}
@@ -459,7 +459,7 @@ def test_the_suite_names_its_host_and_says_when_its_parts_took_longer_than_the_l
     out = capsys.readouterr().out
     assert f"test/suite.py: host: {os.cpu_count()} CPUs" in out
     over = (f"test/suite.py: the parts took {limit + 5.0:.1f} s, over the suite's {limit:g} s limit "
-            "([tests] limit_seconds in se.toml)")
+            "(obs.tests.limit_seconds in se.yaml)")
     assert over in out
     assert (f"::warning title=Suite over its time limit::{over}" in out) == on_actions
 
@@ -507,14 +507,14 @@ def test_a_whole_run_past_shards_times_the_budget_names_the_scaled_numbers(monke
                                                                           bound) -> None:
     assert suite.main([], clock=_timed_run(monkeypatch, took)) == 0
     assert (f"test/suite.py: the parts took {took:.1f} s, over the suite's {bound} s {over} "
-            f"([tests] {over}_seconds times shards in se.toml: target 200 s, limit 240 s, "
+            f"(obs.tests.{over}_seconds times shards in se.yaml: target 200 s, limit 240 s, "
             "2 shards of 120 s)") in capsys.readouterr().out
 
 
 def test_a_shards_run_past_one_shards_target_says_so(monkeypatch, capsys) -> None:
     assert suite.main(["--shard", "1/2"], clock=_timed_run(monkeypatch, 110.0)) == 0
     assert ("test/suite.py: the parts took 110.0 s, over the suite's 100 s target "
-            "([tests] target_seconds in se.toml)") in capsys.readouterr().out
+            "(obs.tests.target_seconds in se.yaml)") in capsys.readouterr().out
 
 
 def _write_report(path, cases) -> None:
@@ -550,7 +550,7 @@ def test_a_suite_past_its_target_or_limit_names_its_slowest_tests(monkeypatch, c
     assert suite.main([], clock=lambda: next(times)) == 0
     out = capsys.readouterr().out
     line = (f"test/suite.py: the parts took {took:.1f} s, over the suite's {bound:g} s {over} "
-            f"([tests] {over}_seconds in se.toml); its {suite.SLOWEST_NAMED} slowest tests:")
+            f"(obs.tests.{over}_seconds in se.yaml); its {suite.SLOWEST_NAMED} slowest tests:")
     assert line in out
     listed = out.split(line, 1)[1].splitlines()[1:suite.SLOWEST_NAMED + 1]
     assert listed[0] == "  9.50 s core test.test_slow::test_slowest"
@@ -767,11 +767,8 @@ def test_a_group_the_committed_weights_lack_is_dealt_by_tier_weights_with_a_warn
     assert len(items) + len(config.deselected) == len(_shard_items())
 
 
-def test_ci_runs_obs_own_suite_in_the_shards_se_toml_names_and_no_se() -> None:
-    import re
-    import tomllib
-
-    shards = tomllib.loads((suite.ROOT / "se.toml").read_text(encoding="utf-8"))["tests"]["shards"]
+def test_ci_runs_obs_own_suite_in_the_shards_se_yaml_names_and_no_se() -> None:
+    shards = suite.tests_settings()["shards"]
     workflow = (suite.ROOT / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
     steps = [line for line in workflow.splitlines() if not line.lstrip().startswith("#")]
 

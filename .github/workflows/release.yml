@@ -1,4 +1,4 @@
-# Tags each release: v<version> of every se.toml [project] version on the integration branch, and
+# Tags each release: v<version> of every obs.version of se.yaml on the integration branch, and
 # moves v<major> of the current version to that major's newest release. release-tag.yml calls it.
 name: release
 
@@ -18,32 +18,31 @@ jobs:
       - name: Tag the versions
         shell: python3 {0}
         run: |
-          # Tags every version se.toml carried on the integration branch's first-parent history on
+          # Tags every version se.yaml carried on the integration branch's first-parent history on
           # the first commit that carried it, where the tag is missing; an existing tag never moves. The
-          # one moving tag, v<major> of the version se.toml carries, then names that major's newest release.
-          import os, re, subprocess, sys, tomllib
+          # one moving tag, v<major> of the version se.yaml carries, then names that major's newest release.
+          import os, re, subprocess, sys
 
           def git(*arguments):
               return subprocess.run(["git", *arguments], capture_output=True, text=True, check=True).stdout.strip()
 
           def version(commit):
-              shown = subprocess.run(["git", "show", f"{commit}:se.toml"], capture_output=True, text=True)
+              shown = subprocess.run(["git", "show", f"{commit}:se.yaml"], capture_output=True, text=True)
               if shown.returncode != 0:
                   return None
-              value = tomllib.loads(shown.stdout).get("project", {}).get("version")
-              return value if isinstance(value, str) and re.fullmatch(r"\d+\.\d+\.\d+", value) else None
+              value = re.search(r"^  version: (\d+\.\d+\.\d+)$", shown.stdout, re.MULTILINE)
+              return value[1] if value else None
 
-          project = tomllib.loads(open("se.toml", encoding="utf-8").read()).get("project", {})
-          branch, pushed = project.get("integration_branch", "main"), os.environ["GITHUB_REF_NAME"]
+          branch, pushed = "main", os.environ["GITHUB_REF_NAME"]
           if pushed != branch:
-              sys.exit(print(f"No release: {pushed} is not the integration branch {branch} (se.toml [project] integration_branch)"))
+              sys.exit(print(f"No release: {pushed} is not the integration branch {branch}"))
           first = {}
-          for commit in git("log", "--first-parent", "--reverse", "--format=%H", "HEAD", "--", "se.toml").split():
+          for commit in git("log", "--first-parent", "--reverse", "--format=%H", "HEAD", "--", "se.yaml").split():
               carried = version(commit)
               if carried is not None:
                   first.setdefault(carried, commit)
           if not first:
-              sys.exit(print("No release: se.toml never carried a [project] version"))
+              sys.exit(print("No release: se.yaml never carried an obs.version"))
           tagged = {}
           for line in git("for-each-ref", "--format=%(refname:strip=2) %(objectname) %(*objectname)", "refs/tags").splitlines():
               name, commit, *peeled = line.split()
@@ -54,7 +53,7 @@ jobs:
               if tagged.get(tag) == commit:
                   print(f"Release {tag}: tagged already on {commit[:7]}")
               elif tag in tagged:
-                  print(f"::warning::Release {tag}: the tag names {tagged[tag][:7]}, but se.toml first carried "
+                  print(f"::warning::Release {tag}: the tag names {tagged[tag][:7]}, but se.yaml first carried "
                         f"{carried} on {commit[:7]}; the tag is left as it is")
               else:
                   git("tag", tag, commit)
