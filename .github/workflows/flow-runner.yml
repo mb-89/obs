@@ -1,0 +1,217 @@
+# The runner of se-flow (SPEC R7): started for one card; one agent on API credits works it.
+# Written by `node flow.html setup`, the same for every project. It stays as it is: every rule, step and setting lives
+# in the tool of se-flow, which the job takes when it starts (node flow.html help; node flow.html settings).
+name: flow-runner
+run-name: "flow-runner #${{ inputs.card }} ${{ inputs.ask }}${{ inputs.dry_run && ' dry run' || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      card:
+        description: "The card to work (issue number)"
+        required: true
+        type: string
+      ask:
+        description: "The id of this start; the run's name carries it (node flow.html watch --run <ask>)"
+        required: false
+        type: string
+      dry_run:
+        description: "Say whether the runner would take the card; write nothing"
+        required: false
+        default: false
+        type: boolean
+      lift:
+        description: "The person asks for it: start a new design although more cards wait for them than review_ceiling"
+        required: false
+        default: false
+        type: boolean
+
+# One run per card at a time.
+concurrency:
+  group: flow-runner-${{ inputs.card }}
+  cancel-in-progress: false
+
+# Each job names its own. No job uses the cache of the repository, so the agent cannot leave anything in it.
+permissions: {}
+cache-mode: none
+
+env:
+  FLOW: .flow-tool/flow.html
+  FLOW_PROJECT: tree
+
+jobs:
+  # Writes on GitHub, and runs no agent.
+  claim:
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      claim: ${{ steps.claim.outputs.claim }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: tree
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Take flow.html from se-flow
+        run: |
+          mkdir -p "$(dirname "$FLOW")"
+          curl -fsSL --proto '=https' --retry 3 --max-time 120 -o "$FLOW" https://mb-89.github.io/se-flow/dev/ && grep -q 'id="flow-manifest"' "$FLOW" || { echo "::error::https://mb-89.github.io/se-flow/dev/ gave no flow.html; expected the tool of se-flow; remedy: run the job again, and open that address where it stays so"; exit 1; }
+          node "$FLOW" help > /dev/null
+      - name: Claim
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARS: ${{ toJSON(vars) }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY && 'set' }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: node "$FLOW" run --job runner --step claim --workflow-file 2
+      - uses: actions/upload-artifact@v6
+        if: ${{ steps.claim.outputs.claim != '' }}
+        with:
+          name: card
+          path: tree/.flow-runner/in
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # Runs the agent. Nothing here may write on GitHub: what the agent changes on this machine ends with it. id-token lets the
+  # job ask for its identity, the sign-in to the Claude API with no stored key; it opens nothing on GitHub.
+  work:
+    needs: claim
+    if: ${{ needs.claim.outputs.claim != '' }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    # Why a step before the agent's work ended the run: GitHub takes the output of a step when it ends. And whether the
+    # result is there, for a hand-in that cannot get it.
+    outputs:
+      stop: ${{ steps['sign-in'].outputs.stop || steps['ack'].outputs.stop }}
+      left: ${{ steps['result'].outputs['artifact-id'] }}
+    env:
+      CLAIM: ${{ needs.claim.outputs.claim }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: tree
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Take flow.html from se-flow
+        run: |
+          mkdir -p "$(dirname "$FLOW")"
+          curl -fsSL --proto '=https' --retry 3 --max-time 120 -o "$FLOW" https://mb-89.github.io/se-flow/dev/ && grep -q 'id="flow-manifest"' "$FLOW" || { echo "::error::https://mb-89.github.io/se-flow/dev/ gave no flow.html; expected the tool of se-flow; remedy: run the job again, and open that address where it stays so"; exit 1; }
+          node "$FLOW" help > /dev/null
+      - uses: actions/download-artifact@v7
+        with:
+          name: card
+          path: tree/.flow-runner/in
+      - name: Sign in
+        id: sign-in
+        env:
+          VARS: ${{ toJSON(vars) }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN node "$FLOW" run --job runner --step sign-in --identity-in \
+            <<< "$ACTIONS_ID_TOKEN_REQUEST_URL $ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+      - name: Agent acknowledged
+        id: ack
+        env:
+          VARS: ${{ toJSON(vars) }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN node "$FLOW" run --job runner --step ack --identity-in \
+            <<< "$ACTIONS_ID_TOKEN_REQUEST_URL $ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+      - name: Work
+        id: work
+        env:
+          VARS: ${{ toJSON(vars) }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN node "$FLOW" run --job runner --step work --identity-in \
+            <<< "$ACTIONS_ID_TOKEN_REQUEST_URL $ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+      - name: Pack
+        id: pack
+        if: ${{ always() }}
+        run: exec env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN node "$FLOW" run --job runner --step pack
+      - uses: actions/upload-artifact@v6
+        id: result
+        if: ${{ always() }}
+        with:
+          name: result
+          include-hidden-files: true
+          path: |
+            tree/.flow-runner/out/card.md
+            tree/.flow-runner/out/report.md
+            tree/.flow-runner/out/result.json
+            tree/.flow-runner/out/commits.bundle
+
+  # Writes on GitHub, on a machine of its own, and runs no agent. The result comes first: the checkout and the
+  # tool are written after it, so no file of it can stand in for them.
+  hand-in:
+    needs: [claim, work]
+    if: ${{ always() && needs.claim.outputs.claim != '' }}
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLAIM: ${{ needs.claim.outputs.claim }}
+      RESULT: result
+      LEFT: ${{ needs.work.outputs.left }}
+      STOP: ${{ needs.work.outputs.stop }}
+    steps:
+      - uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          name: result
+          path: result
+      - uses: actions/checkout@v5
+        with:
+          path: tree
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Take flow.html from se-flow
+        run: |
+          mkdir -p "$(dirname "$FLOW")"
+          curl -fsSL --proto '=https' --retry 3 --max-time 120 -o "$FLOW" https://mb-89.github.io/se-flow/dev/ && grep -q 'id="flow-manifest"' "$FLOW" || { echo "::error::https://mb-89.github.io/se-flow/dev/ gave no flow.html; expected the tool of se-flow; remedy: run the job again, and open that address where it stays so"; exit 1; }
+          node "$FLOW" help > /dev/null
+      - name: Hand in
+        id: hand-in
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARS: ${{ toJSON(vars) }}
+        run: node "$FLOW" run --job runner --step hand-in

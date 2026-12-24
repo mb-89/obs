@@ -1,0 +1,83 @@
+# The batch sweep of se-flow (SPEC R7.d): the cards that are not urgent, in one batch at half the price.
+# Written by `node flow.html setup`, the same for every project. It stays as it is: every rule, step and setting lives
+# in the tool of se-flow, which the job takes when it starts (node flow.html help; node flow.html settings).
+name: flow-sweep
+run-name: "flow-sweep ${{ inputs.cards }}${{ inputs.door == 'list' && ' list' || '' }}${{ inputs.dry_run && ' dry run' || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      cards:
+        description: "The cards (issue numbers, separated by spaces): node flow.html propose names them"
+        required: true
+        type: string
+      door:
+        description: "batch: half the price, within 24 h; standard: full price, at once; list: for a session"
+        required: false
+        default: batch
+        type: choice
+        options: [batch, standard, list]
+      resume:
+        description: "The id of the run whose batch is still out (its artifact holds batch.json), or several, the newest first; empty: a new sweep"
+        required: false
+        type: string
+      dry_run:
+        description: "Write nothing on GitHub: the answers and the report are the artifact"
+        required: false
+        default: false
+        type: boolean
+      lift:
+        description: "The person asks for it: start a new design although more cards wait for them than review_ceiling"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+  id-token: write
+
+env:
+  FLOW: .flow-tool/flow.html
+  FLOW_PROJECT: .
+
+jobs:
+  sweep:
+    concurrency:
+      # Up to 100 wait. Without this line GitHub keeps one, and drops it when the next one comes.
+      group: flow-sweep
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Take flow.html from se-flow
+        run: |
+          mkdir -p "$(dirname "$FLOW")"
+          curl -fsSL --proto '=https' --retry 3 --max-time 120 -o "$FLOW" https://mb-89.github.io/se-flow/dev/ && grep -q 'id="flow-manifest"' "$FLOW" || { echo "::error::https://mb-89.github.io/se-flow/dev/ gave no flow.html; expected the tool of se-flow; remedy: run the job again, and open that address where it stays so"; exit 1; }
+          node "$FLOW" help > /dev/null
+      - name: Sweep
+        id: sweep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARS: ${{ toJSON(vars) }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: node "$FLOW" run --job sweep
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: sweep
+          path: ${{ runner.temp }}/sweep
+          if-no-files-found: ignore

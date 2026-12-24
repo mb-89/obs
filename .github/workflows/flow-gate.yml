@@ -1,0 +1,46 @@
+# The gate on card writes from outside: it judges a card when it changes, and starts nothing.
+# Written by `node flow.html setup`, the same for every project. It stays as it is: every rule, step and setting lives
+# in the tool of se-flow, which the job takes when it starts (node flow.html help; node flow.html settings).
+# A workflow's own writes start no workflow, so the gate's revert does not loop.
+name: flow-gate
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  FLOW: .flow-tool/flow.html
+  FLOW_PROJECT: .
+
+jobs:
+  events:
+    concurrency:
+      # Up to 100 wait. Without this line GitHub keeps one, and drops it when the next one comes.
+      group: flow-gate-${{ github.event.issue.number }}
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Take flow.html from se-flow
+        run: |
+          mkdir -p "$(dirname "$FLOW")"
+          curl -fsSL --proto '=https' --retry 3 --max-time 120 -o "$FLOW" https://mb-89.github.io/se-flow/dev/ && grep -q 'id="flow-manifest"' "$FLOW" || { echo "::error::https://mb-89.github.io/se-flow/dev/ gave no flow.html; expected the tool of se-flow; remedy: run the job again, and open that address where it stays so"; exit 1; }
+          node "$FLOW" help > /dev/null
+      - name: The event
+        id: event
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARS: ${{ toJSON(vars) }}
+        run: node "$FLOW" run --job events

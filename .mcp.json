@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "flow": {
+      "command": "node",
+      "args": [
+        "-e",
+        "const fs=require('fs'),path=require('path'),os=require('os');const at=path.join(process.env.XDG_CACHE_HOME||path.join(os.homedir(),'.cache'),'se-flow','flow.html'),part=at+'.'+process.pid;let why='';try{fs.mkdirSync(path.dirname(at),{recursive:true});const r=require('child_process').spawnSync('curl',['-fsSL','--proto','=https','--max-time','20','-o',part,'https://mb-89.github.io/se-flow/dev/'],{encoding:'utf8'});if(r.error)throw r.error;if(r.status!==0)throw new Error(r.stderr.trim()||'curl ended with '+(r.signal||r.status));if(!fs.readFileSync(part,'utf8').includes('id=\"flow-manifest\"'))throw new Error('it gave no flow.html');fs.renameSync(part,at)}catch(e){why=e.message;try{fs.rmSync(part,{force:true})}catch(x){}}if(why){process.env.FLOW_OLD=why;if(!fs.existsSync(at)){console.error('flow: https://mb-89.github.io/se-flow/dev/ could not be read into '+at+' ('+why+'), and this machine has no copy of the tool; expected the tool of se-flow; remedy: let this machine reach that address (a cloud session: the network access of its environment) and write that file, then start the session again');process.exit(1)}}process.argv.splice(1,0,at);require(at)",
+        "mcp"
+      ],
+      "timeout": 600000
+    }
+  }
+}

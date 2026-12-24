@@ -1,0 +1,5 @@
+# The settings of the flow for this project. The tool itself is not here: a job and a session take it from
+# https://mb-89.github.io/se-flow/dev/ (its command `settings` lists each setting with its value).
+runner_check: test.yml
+# The job `check` decides a merge.
+runner_check_jobs: check
