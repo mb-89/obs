@@ -1,0 +1,52 @@
+# The merge of se-flow (SPEC R5.o): each blessed output goes into the base, once the check is green on the merge.
+# Written by `node flow.html setup`, the same for every project. It stays as it is: every rule, step and setting lives
+# in .flow/flow.html of the default branch, which the job takes when it starts (node flow.html help; node flow.html settings).
+# The round of the integrator starts it, or a person.
+name: flow-merge
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# One merge at a time. GitHub keeps one look waiting and drops the others: the one that waits sees all they would have seen.
+concurrency:
+  group: flow-merge
+  cancel-in-progress: false
+
+env:
+  FLOW: .flow-tool/flow.html
+  FLOW_PROJECT: tree
+
+jobs:
+  merge:
+    # actions: start the check, and read how it ended. contents: the branch of the card, and the merge. issues: the card.
+    # pull-requests: find the one of the card. statuses: say on the commit that its check was green.
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: read
+      statuses: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: tree
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Take the project's flow.html
+        run: |
+          mkdir -p "$(dirname "$FLOW")"
+          cp "$FLOW_PROJECT/.flow/flow.html" "$FLOW" || { echo "::error::.flow/flow.html is not in the default branch; remedy: node flow.html setup --write, and commit the file"; exit 1; }
+          node "$FLOW" help > /dev/null
+      - name: Merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VARS: ${{ toJSON(vars) }}
+        run: node "$FLOW" run --job merge

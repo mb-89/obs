@@ -1,0 +1,4 @@
+# The settings of the flow for this project; `node .flow/flow.html settings` lists each one with its value.
+# The job `check` decides a merge.
+runner_check: test.yml
+runner_check_jobs: check
